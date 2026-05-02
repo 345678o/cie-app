@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import {
   Alert,
   FlatList,
+  KeyboardAvoidingView,
   Modal,
   Platform,
   ScrollView,
@@ -12,10 +13,10 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-  KeyboardAvoidingView,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HamburgerButton } from "@/components/HamburgerButton";
+import { useUser } from "@/context/UserContext";
 import { useColors } from "@/hooks/useColors";
 
 interface Announcement {
@@ -25,6 +26,7 @@ interface Announcement {
   author: string;
   authorInitials: string;
   authorColor: string;
+  authorRole: "admin" | "lead" | "member";
   category: string;
   createdAt: string;
 }
@@ -38,6 +40,7 @@ const SAMPLE: Announcement[] = [
     author: "Arjun Kapoor",
     authorInitials: "AK",
     authorColor: "#7C3AED",
+    authorRole: "admin",
     category: "Event",
     createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
   },
@@ -48,7 +51,8 @@ const SAMPLE: Announcement[] = [
       "Starting next week, all tasks must include a deadline and be assigned to a vertical before they go active. Please update any open tasks accordingly. Reach out to your Lead if you need help.",
     author: "Sneha Patel",
     authorInitials: "SP",
-    authorColor: "#F59E0B",
+    authorColor: "#1D4ED8",
+    authorRole: "lead",
     category: "Operations",
     createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
   },
@@ -60,6 +64,7 @@ const SAMPLE: Announcement[] = [
     author: "Jordan Lee",
     authorInitials: "JL",
     authorColor: "#22C55E",
+    authorRole: "lead",
     category: "General",
     createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
   },
@@ -80,10 +85,9 @@ function timeAgo(iso: string) {
   return `${d} days ago`;
 }
 
-const TAB_BAR_HEIGHT = 0;
-
 export default function AnnouncementsScreen() {
   const colors = useColors();
+  const { user, isAdmin, isLead } = useUser();
   const insets = useSafeAreaInsets();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
@@ -93,7 +97,15 @@ export default function AnnouncementsScreen() {
   const [form, setForm] = useState({ title: "", content: "", category: "General" });
   const [expanded, setExpanded] = useState<string | null>(null);
 
+  const canPost = isAdmin || isLead;
+
   const CATEGORIES = ["General", "Event", "Operations", "Urgent"];
+
+  function canDelete(item: Announcement) {
+    if (isAdmin) return true;
+    if (isLead && item.author === user.name) return true;
+    return false;
+  }
 
   function handlePost() {
     if (!form.title.trim() || !form.content.trim()) return;
@@ -102,9 +114,10 @@ export default function AnnouncementsScreen() {
       id: Date.now().toString(),
       title: form.title.trim(),
       content: form.content.trim(),
-      author: "You",
-      authorInitials: "ME",
-      authorColor: colors.primary,
+      author: user.name,
+      authorInitials: user.initials,
+      authorColor: user.color,
+      authorRole: user.role,
       category: form.category,
       createdAt: new Date().toISOString(),
     };
@@ -134,13 +147,25 @@ export default function AnnouncementsScreen() {
           <HamburgerButton />
           <Text style={[styles.title, { color: colors.foreground }]}>Announcements</Text>
         </View>
-        <TouchableOpacity
-          style={[styles.addBtn, { backgroundColor: colors.primary }]}
-          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setShowModal(true); }}
-        >
-          <Feather name="plus" size={18} color="#FFF" />
-        </TouchableOpacity>
+        {canPost && (
+          <TouchableOpacity
+            style={[styles.addBtn, { backgroundColor: colors.primary }]}
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setShowModal(true); }}
+          >
+            <Feather name="plus" size={18} color="#FFF" />
+          </TouchableOpacity>
+        )}
       </View>
+
+      {/* Role notice for members */}
+      {!canPost && (
+        <View style={[styles.noticeBanner, { backgroundColor: colors.muted }]}>
+          <Feather name="info" size={13} color={colors.mutedForeground} />
+          <Text style={[styles.noticeText, { color: colors.mutedForeground }]}>
+            Members can read announcements. Leads & Admins can post.
+          </Text>
+        </View>
+      )}
 
       <FlatList
         data={announcements}
@@ -151,12 +176,15 @@ export default function AnnouncementsScreen() {
           <View style={styles.empty}>
             <Feather name="bell-off" size={40} color={colors.mutedForeground} style={{ opacity: 0.4 }} />
             <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No announcements</Text>
-            <Text style={[styles.emptyDesc, { color: colors.mutedForeground }]}>Post one using the + button above.</Text>
+            {canPost && (
+              <Text style={[styles.emptyDesc, { color: colors.mutedForeground }]}>Post one using the + button above.</Text>
+            )}
           </View>
         }
         renderItem={({ item }) => {
           const cat = CATEGORY_COLORS[item.category] ?? CATEGORY_COLORS.General;
           const isExpanded = expanded === item.id;
+          const deletable = canDelete(item);
           return (
             <TouchableOpacity
               style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}
@@ -167,9 +195,11 @@ export default function AnnouncementsScreen() {
                 <View style={[styles.catBadge, { backgroundColor: cat.bg }]}>
                   <Text style={[styles.catText, { color: cat.text }]}>{item.category}</Text>
                 </View>
-                <TouchableOpacity onPress={() => confirmDelete(item.id)} hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}>
-                  <Feather name="trash-2" size={14} color={colors.mutedForeground} />
-                </TouchableOpacity>
+                {deletable && (
+                  <TouchableOpacity onPress={() => confirmDelete(item.id)} hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}>
+                    <Feather name="trash-2" size={14} color={colors.mutedForeground} />
+                  </TouchableOpacity>
+                )}
               </View>
 
               <Text style={[styles.cardTitle, { color: colors.foreground }]}>{item.title}</Text>
@@ -196,68 +226,70 @@ export default function AnnouncementsScreen() {
         }}
       />
 
-      {/* Create Modal */}
-      <Modal visible={showModal} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setShowModal(false)}>
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-          <View style={[styles.modal, { backgroundColor: colors.background }]}>
-            <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
-              <TouchableOpacity onPress={() => setShowModal(false)}>
-                <Text style={[styles.modalCancel, { color: colors.mutedForeground }]}>Cancel</Text>
-              </TouchableOpacity>
-              <Text style={[styles.modalTitle, { color: colors.foreground }]}>New Announcement</Text>
-              <TouchableOpacity onPress={handlePost} disabled={!form.title.trim() || !form.content.trim()}>
-                <Text style={[styles.modalPost, { color: form.title.trim() && form.content.trim() ? colors.primary : colors.mutedForeground }]}>
-                  Post
-                </Text>
-              </TouchableOpacity>
-            </View>
+      {/* Create Modal — only for admin / lead */}
+      {canPost && (
+        <Modal visible={showModal} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setShowModal(false)}>
+          <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+            <View style={[styles.modal, { backgroundColor: colors.background }]}>
+              <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
+                <TouchableOpacity onPress={() => setShowModal(false)}>
+                  <Text style={[styles.modalCancel, { color: colors.mutedForeground }]}>Cancel</Text>
+                </TouchableOpacity>
+                <Text style={[styles.modalTitle, { color: colors.foreground }]}>New Announcement</Text>
+                <TouchableOpacity onPress={handlePost} disabled={!form.title.trim() || !form.content.trim()}>
+                  <Text style={[styles.modalPost, { color: form.title.trim() && form.content.trim() ? colors.primary : colors.mutedForeground }]}>
+                    Post
+                  </Text>
+                </TouchableOpacity>
+              </View>
 
-            <ScrollView contentContainerStyle={{ padding: 20, gap: 18 }} showsVerticalScrollIndicator={false}>
-              <View>
-                <Text style={[styles.label, { color: colors.mutedForeground }]}>TITLE</Text>
-                <TextInput
-                  style={[styles.input, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground }]}
-                  placeholder="Announcement title"
-                  placeholderTextColor={colors.mutedForeground}
-                  value={form.title}
-                  onChangeText={(v) => setForm({ ...form, title: v })}
-                />
-              </View>
-              <View>
-                <Text style={[styles.label, { color: colors.mutedForeground }]}>CONTENT</Text>
-                <TextInput
-                  style={[styles.input, styles.textArea, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground }]}
-                  placeholder="Write your announcement..."
-                  placeholderTextColor={colors.mutedForeground}
-                  value={form.content}
-                  onChangeText={(v) => setForm({ ...form, content: v })}
-                  multiline
-                  numberOfLines={5}
-                  textAlignVertical="top"
-                />
-              </View>
-              <View>
-                <Text style={[styles.label, { color: colors.mutedForeground }]}>CATEGORY</Text>
-                <View style={styles.catRow}>
-                  {CATEGORIES.map((c) => {
-                    const cat = CATEGORY_COLORS[c] ?? CATEGORY_COLORS.General;
-                    const active = form.category === c;
-                    return (
-                      <TouchableOpacity
-                        key={c}
-                        style={[styles.catChip, { backgroundColor: active ? cat.bg : colors.muted, borderColor: active ? cat.text : "transparent", borderWidth: 1.5 }]}
-                        onPress={() => setForm({ ...form, category: c })}
-                      >
-                        <Text style={[styles.catChipText, { color: active ? cat.text : colors.mutedForeground }]}>{c}</Text>
-                      </TouchableOpacity>
-                    );
-                  })}
+              <ScrollView contentContainerStyle={{ padding: 20, gap: 18 }} showsVerticalScrollIndicator={false}>
+                <View>
+                  <Text style={[styles.label, { color: colors.mutedForeground }]}>TITLE</Text>
+                  <TextInput
+                    style={[styles.input, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground }]}
+                    placeholder="Announcement title"
+                    placeholderTextColor={colors.mutedForeground}
+                    value={form.title}
+                    onChangeText={(v) => setForm({ ...form, title: v })}
+                  />
                 </View>
-              </View>
-            </ScrollView>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+                <View>
+                  <Text style={[styles.label, { color: colors.mutedForeground }]}>CONTENT</Text>
+                  <TextInput
+                    style={[styles.input, styles.textArea, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground }]}
+                    placeholder="Write your announcement..."
+                    placeholderTextColor={colors.mutedForeground}
+                    value={form.content}
+                    onChangeText={(v) => setForm({ ...form, content: v })}
+                    multiline
+                    numberOfLines={5}
+                    textAlignVertical="top"
+                  />
+                </View>
+                <View>
+                  <Text style={[styles.label, { color: colors.mutedForeground }]}>CATEGORY</Text>
+                  <View style={styles.catRow}>
+                    {CATEGORIES.map((c) => {
+                      const cat = CATEGORY_COLORS[c] ?? CATEGORY_COLORS.General;
+                      const active = form.category === c;
+                      return (
+                        <TouchableOpacity
+                          key={c}
+                          style={[styles.catChip, { backgroundColor: active ? cat.bg : colors.muted, borderColor: active ? cat.text : "transparent", borderWidth: 1.5 }]}
+                          onPress={() => setForm({ ...form, category: c })}
+                        >
+                          <Text style={[styles.catChipText, { color: active ? cat.text : colors.mutedForeground }]}>{c}</Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </View>
+              </ScrollView>
+            </View>
+          </KeyboardAvoidingView>
+        </Modal>
+      )}
     </View>
   );
 }
@@ -265,22 +297,18 @@ export default function AnnouncementsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingBottom: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    paddingHorizontal: 20, paddingBottom: 14, borderBottomWidth: StyleSheet.hairlineWidth,
   },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   title: { fontSize: 22, fontFamily: "Inter_700Bold" },
   addBtn: { width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  card: {
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    gap: 10,
+  noticeBanner: {
+    flexDirection: "row", alignItems: "center", gap: 8,
+    marginHorizontal: 20, marginTop: 12, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9,
   },
+  noticeText: { fontSize: 12, fontFamily: "Inter_400Regular", flex: 1 },
+  card: { borderRadius: 16, padding: 16, borderWidth: 1, gap: 10 },
   cardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   catBadge: { borderRadius: 20, paddingHorizontal: 10, paddingVertical: 4 },
   catText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
@@ -298,25 +326,14 @@ const styles = StyleSheet.create({
   emptyDesc: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center" },
   modal: { flex: 1 },
   modalHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: StyleSheet.hairlineWidth,
   },
   modalTitle: { fontSize: 16, fontFamily: "Inter_700Bold" },
   modalCancel: { fontSize: 15, fontFamily: "Inter_400Regular" },
   modalPost: { fontSize: 15, fontFamily: "Inter_700Bold" },
   label: { fontSize: 11, fontFamily: "Inter_600SemiBold", letterSpacing: 0.8, marginBottom: 8 },
-  input: {
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
-    fontFamily: "Inter_400Regular",
-  },
+  input: { borderRadius: 12, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, fontFamily: "Inter_400Regular" },
   textArea: { minHeight: 120, paddingTop: 12 },
   catRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   catChip: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 7 },

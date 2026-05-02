@@ -16,7 +16,14 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSidebar } from "@/context/SidebarContext";
 import { useTaskContext } from "@/context/TaskContext";
+import { useUser } from "@/context/UserContext";
 import { useColors } from "@/hooks/useColors";
+
+const ROLE_CONFIG = {
+  admin:  { label: "Admin",  bg: "#EDE9FE", text: "#7C3AED" },
+  lead:   { label: "Lead",   bg: "#DBEAFE", text: "#1D4ED8" },
+  member: { label: "Member", bg: "#F3F4F6", text: "#4B5563" },
+} as const;
 
 const ONBOARDED_KEY = "@cie_onboarded";
 
@@ -45,7 +52,9 @@ export function Sidebar() {
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
   const { isOpen, closeSidebar, slideAnim, backdropAnim, SIDEBAR_WIDTH } = useSidebar();
   const { tasks } = useTaskContext();
+  const { user } = useUser();
   const pathname = usePathname();
+  const roleConfig = ROLE_CONFIG[user.role];
 
   if (!isOpen) return null;
 
@@ -121,12 +130,16 @@ export function Sidebar() {
 
         {/* User card */}
         <View style={[styles.userCard, { backgroundColor: colors.secondary, borderColor: colors.accent }]}>
-          <View style={[styles.userAvatar, { backgroundColor: colors.primary }]}>
-            <Text style={styles.userInitials}>CI</Text>
+          <View style={[styles.userAvatar, { backgroundColor: user.color }]}>
+            <Text style={styles.userInitials}>{user.initials}</Text>
           </View>
           <View style={styles.userInfo}>
-            <Text style={[styles.userName, { color: colors.foreground }]}>CIE Member</Text>
-            <Text style={[styles.userRole, { color: colors.mutedForeground }]}>Team Member</Text>
+            <Text style={[styles.userName, { color: colors.foreground }]} numberOfLines={1}>{user.name}</Text>
+            <View style={styles.userRoleRow}>
+              <View style={[styles.userRoleBadge, { backgroundColor: roleConfig.bg }]}>
+                <Text style={[styles.userRoleText, { color: roleConfig.text }]}>{roleConfig.label}</Text>
+              </View>
+            </View>
           </View>
         </View>
 
@@ -277,10 +290,18 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: "Inter_600SemiBold",
   },
-  userRole: {
-    fontSize: 12,
-    fontFamily: "Inter_400Regular",
-    marginTop: 1,
+  userRoleRow: {
+    flexDirection: "row",
+    marginTop: 4,
+  },
+  userRoleBadge: {
+    borderRadius: 20,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  userRoleText: {
+    fontSize: 11,
+    fontFamily: "Inter_700Bold",
   },
   statsRow: {
     flexDirection: "row",

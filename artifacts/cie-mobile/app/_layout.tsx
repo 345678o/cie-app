@@ -18,6 +18,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Sidebar } from "@/components/Sidebar";
 import { SidebarProvider } from "@/context/SidebarContext";
 import { TaskProvider } from "@/context/TaskContext";
+import { UserProvider } from "@/context/UserContext";
 import { useColors } from "@/hooks/useColors";
 
 SplashScreen.preventAutoHideAsync();
@@ -90,6 +91,7 @@ export default function RootLayout() {
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
           <TaskProvider>
+            <UserProvider>
             <SidebarProvider>
               <GestureHandlerRootView>
                 <KeyboardProvider>
@@ -97,6 +99,7 @@ export default function RootLayout() {
                 </KeyboardProvider>
               </GestureHandlerRootView>
             </SidebarProvider>
+            </UserProvider>
           </TaskProvider>
         </QueryClientProvider>
       </ErrorBoundary>
