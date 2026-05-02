@@ -28,7 +28,8 @@ const ROLE_CONFIG = {
 
 const ONBOARDED_KEY = "@cie_onboarded";
 
-type NavSection = "main" | "team" | "insights" | "app";
+type NavSection = "main" | "team" | "manage" | "insights" | "app";
+type UserRole = "admin" | "lead" | "member";
 
 interface NavItem {
   label: string;
@@ -36,27 +37,31 @@ interface NavItem {
   href: string;
   match: string;
   section: NavSection;
+  roles: UserRole[];
 }
 
 const SECTION_LABELS: Record<NavSection, string> = {
-  main: "",
-  team: "TEAM",
+  main:     "",
+  team:     "TEAM",
+  manage:   "MANAGE",
   insights: "INSIGHTS",
-  app: "APP",
+  app:      "APP",
 };
 
 const NAV_ITEMS: NavItem[] = [
-  { label: "Home",          icon: "home",         href: "/(tabs)",           match: "/",              section: "main" },
-  { label: "Tasks",         icon: "check-square", href: "/(tabs)/tasks",     match: "/tasks",         section: "main" },
-  { label: "Stats",         icon: "bar-chart-2",  href: "/(tabs)/stats",     match: "/stats",         section: "main" },
-  { label: "Announcements", icon: "bell",         href: "/announcements",    match: "/announcements", section: "team" },
-  { label: "Members",       icon: "users",        href: "/members",          match: "/members",       section: "team" },
-  { label: "Departments",   icon: "grid",         href: "/departments",      match: "/departments",   section: "team" },
-  { label: "Verticals",     icon: "layers",       href: "/verticals",        match: "/verticals",     section: "team" },
-  { label: "Events",        icon: "calendar",     href: "/events",           match: "/events",        section: "team" },
-  { label: "Analytics",     icon: "pie-chart",    href: "/analytics",        match: "/analytics",     section: "insights" },
-  { label: "Profile",       icon: "user",         href: "/(tabs)/profile",   match: "/profile",       section: "app" },
-  { label: "Settings",      icon: "settings",     href: "/settings",         match: "/settings",      section: "app" },
+  { label: "Home",          icon: "home",         href: "/(tabs)",           match: "/",              section: "main",     roles: ["admin","lead","member"] },
+  { label: "Tasks",         icon: "check-square", href: "/(tabs)/tasks",     match: "/tasks",         section: "main",     roles: ["admin","lead","member"] },
+  { label: "Stats",         icon: "bar-chart-2",  href: "/(tabs)/stats",     match: "/stats",         section: "main",     roles: ["admin","lead","member"] },
+  { label: "Announcements", icon: "bell",         href: "/announcements",    match: "/announcements", section: "team",     roles: ["admin","lead","member"] },
+  { label: "Events",        icon: "calendar",     href: "/events",           match: "/events",        section: "team",     roles: ["admin","lead","member"] },
+  { label: "Members",       icon: "users",        href: "/members",          match: "/members",       section: "team",     roles: ["admin","lead"] },
+  { label: "Departments",   icon: "grid",         href: "/departments",      match: "/departments",   section: "team",     roles: ["admin"] },
+  { label: "Verticals",     icon: "layers",       href: "/verticals",        match: "/verticals",     section: "team",     roles: ["admin"] },
+  { label: "Reports",       icon: "file-text",    href: "/reports",          match: "/reports",       section: "manage",   roles: ["admin","lead"] },
+  { label: "Finance",       icon: "dollar-sign",  href: "/finance",          match: "/finance",       section: "manage",   roles: ["admin"] },
+  { label: "Analytics",     icon: "pie-chart",    href: "/analytics",        match: "/analytics",     section: "insights", roles: ["admin"] },
+  { label: "Profile",       icon: "user",         href: "/(tabs)/profile",   match: "/profile",       section: "app",      roles: ["admin","lead","member"] },
+  { label: "Settings",      icon: "settings",     href: "/settings",         match: "/settings",      section: "app",      roles: ["admin"] },
 ];
 
 export function Sidebar() {
@@ -173,9 +178,9 @@ export function Sidebar() {
 
         {/* Nav items */}
         <ScrollView style={styles.navList} showsVerticalScrollIndicator={false}>
-          {NAV_ITEMS.map((item, index) => {
+          {NAV_ITEMS.filter((item) => item.roles.includes(user.role)).map((item, index, filtered) => {
             const active = pathname === item.match || (item.match === "/" && pathname === "");
-            const prevItem = NAV_ITEMS[index - 1];
+            const prevItem = filtered[index - 1];
             const sectionChanged = item.section !== prevItem?.section;
             const labelText = SECTION_LABELS[item.section];
             const showSectionHeader = sectionChanged && !!labelText;

@@ -1,0 +1,50 @@
+The dashboard implements a strict 3-tier role-based access control system to ensure data security and proper delegation of responsibilities. Here is a breakdown of the specific pages available to each role:
+
+#### 👑 Administrator (Admin)
+The highest level of access, typically reserved for Core Team members or the President/Vice-President.
+- **Capabilities**: Can view and manage all modules, appoint leads, and configure overarching settings.
+- **Accessible Pages**:
+  - `/dashboard` (Admin Console Overview)
+  - `/analytics` (Global Analytics & Metrics)
+  - `/finance` (Budgeting & Expenses)
+  - `/leads` (Appoint & Manage Leads)
+  - `/departments` & `/verticals` (Create & Manage Structures)
+  - `/members` (Full Organization Member Directory)
+  - `/settings` (Global Configuration)
+  - `/reports` (Organization-wide Reports)
+  - *Plus all Lead and Member pages.*
+
+#### 🛡️ Department Lead (Lead)
+Managers responsible for specific departments (e.g., Technical, Design, Content) or verticals.
+- **Capabilities**: Can monitor productivity, manage tasks, and track attendance for their specific department members.
+- **Accessible Pages**:
+  - `/dashboard` (Department Overview)
+  - `/tasks` (Create, Assign, & Manage Department Tasks)
+  - `/attendance` (Mark & Monitor Department Attendance)
+  - `/members` (View Department Members)
+  - `/reports` (Generate Department Reports)
+  - `/announcements` (Post Department Announcements)
+  - *Plus all Member pages.*
+  - *(Cannot access `/finance`, `/settings`, `/analytics`, or `/leads`)*
+
+#### 👤 Member
+General members of the organization who belong to specific departments and verticals.
+- **Capabilities**: Can view personal tasks, update task statuses, view attendance, and read announcements.
+- **Accessible Pages**:
+  - `/dashboard` (Personal Dashboard & Stats)
+  - `/tasks` (View & Update Assigned Tasks)
+  - `/profile` (Personal Details & Interactive 3D Lanyard)
+  - `/attendance` (View Personal Attendance Records)
+  - `/announcements` (Read-only View)
+  - `/events` & `/calendar` (View Upcoming Events)
+  - `/messages` (Communication)
+  - `/resources` & `/feedback`
+
+## 🛠️ Tech Stack
+
+- **Framework**: [Next.js](https://nextjs.org/) (React 19)
+- **Styling**: [Tailwind CSS v4](https://tailwindcss.com/) & [Radix UI](https://www.radix-ui.com/)
+- **Animation & 3D**: [Framer Motion](https://www.framer.com/motion/), [Three.js](https://threejs.org/), [React Three Fiber](https://r3f.docs.pmnd.rs/)
+- **Database & Auth**: [Supabase](https://supabase.com/)
+- **Forms & Validation**: [React Hook Form](https://react-hook-form.com/) & [Zod](https://zod.dev/)
+- **Icons**: [Lucide React](https://lucide.dev/)
