@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { HamburgerButton } from "@/components/HamburgerButton";
 import type { Priority, Status } from "@/context/TaskContext";
 import { useTaskContext } from "@/context/TaskContext";
 import { useColors } from "@/hooks/useColors";
@@ -87,10 +88,15 @@ export default function StatsScreen() {
       }}
       showsVerticalScrollIndicator={false}
     >
-      <Text style={[styles.pageTitle, { color: colors.foreground }]}>Overview</Text>
-      <Text style={[styles.pageDesc, { color: colors.mutedForeground }]}>
-        Your team's task progress at a glance
-      </Text>
+      <View style={styles.pageHeader}>
+        <HamburgerButton />
+        <View>
+          <Text style={[styles.pageTitle, { color: colors.foreground }]}>Overview</Text>
+          <Text style={[styles.pageDesc, { color: colors.mutedForeground }]}>
+            Your team's task progress at a glance
+          </Text>
+        </View>
+      </View>
 
       {/* Summary cards */}
       <View style={styles.cardGrid}>
@@ -134,6 +140,12 @@ export default function StatsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  pageHeader: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+    marginBottom: 16,
   },
   pageTitle: {
     fontSize: 26,

@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { FeaturedTaskCard } from "@/components/FeaturedTaskCard";
+import { HamburgerButton } from "@/components/HamburgerButton";
 import { SearchBar } from "@/components/SearchBar";
 import { TaskRow } from "@/components/TaskRow";
 import { useTaskContext } from "@/context/TaskContext";
@@ -56,13 +57,16 @@ export default function HomeScreen() {
     >
       {/* Header */}
       <View style={styles.headerRow}>
-        <View>
-          <Text style={[styles.dateText, { color: colors.mutedForeground }]}>
-            {dayName}, {dateStr}
-          </Text>
-          <Text style={[styles.greeting, { color: colors.foreground }]}>
-            Hello, CIE Team 👋
-          </Text>
+        <View style={styles.headerLeft}>
+          <HamburgerButton />
+          <View>
+            <Text style={[styles.dateText, { color: colors.mutedForeground }]}>
+              {dayName}, {dateStr}
+            </Text>
+            <Text style={[styles.greeting, { color: colors.foreground }]}>
+              Hello, CIE Team 👋
+            </Text>
+          </View>
         </View>
         <TouchableOpacity
           style={[styles.iconBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
@@ -204,9 +208,15 @@ const styles = StyleSheet.create({
   headerRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "flex-start",
+    alignItems: "center",
     paddingHorizontal: 20,
     marginBottom: 16,
+  },
+  headerLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    flex: 1,
   },
   dateText: {
     fontSize: 12,

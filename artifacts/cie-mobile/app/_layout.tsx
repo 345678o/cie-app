@@ -7,6 +7,7 @@ import {
 } from "@expo-google-fonts/inter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
+import { View } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -14,6 +15,8 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { Sidebar } from "@/components/Sidebar";
+import { SidebarProvider } from "@/context/SidebarContext";
 import { TaskProvider } from "@/context/TaskContext";
 import { useColors } from "@/hooks/useColors";
 
@@ -24,6 +27,7 @@ const queryClient = new QueryClient();
 function RootLayoutNav() {
   const colors = useColors();
   return (
+    <View style={{ flex: 1 }}>
     <Stack
       screenOptions={{
         headerBackTitle: "Back",
@@ -57,6 +61,8 @@ function RootLayoutNav() {
         }}
       />
     </Stack>
+    <Sidebar />
+    </View>
   );
 }
 
@@ -81,11 +87,13 @@ export default function RootLayout() {
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
           <TaskProvider>
-            <GestureHandlerRootView>
-              <KeyboardProvider>
-                <RootLayoutNav />
-              </KeyboardProvider>
-            </GestureHandlerRootView>
+            <SidebarProvider>
+              <GestureHandlerRootView>
+                <KeyboardProvider>
+                  <RootLayoutNav />
+                </KeyboardProvider>
+              </GestureHandlerRootView>
+            </SidebarProvider>
           </TaskProvider>
         </QueryClientProvider>
       </ErrorBoundary>

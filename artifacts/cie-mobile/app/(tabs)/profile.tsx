@@ -13,6 +13,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { HamburgerButton } from "@/components/HamburgerButton";
 import { useTaskContext } from "@/context/TaskContext";
 import { useColors } from "@/hooks/useColors";
 
@@ -113,7 +114,10 @@ export default function ProfileScreen() {
       }}
       showsVerticalScrollIndicator={false}
     >
-      <Text style={[styles.pageTitle, { color: colors.foreground, paddingHorizontal: 20 }]}>Profile</Text>
+      <View style={styles.pageHeader}>
+        <HamburgerButton />
+        <Text style={[styles.pageTitle, { color: colors.foreground }]}>Profile</Text>
+      </View>
 
       {/* Avatar + name */}
       <View style={styles.avatarSection}>
@@ -247,6 +251,13 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
     paddingHorizontal: 20,
     marginBottom: 8,
+  },
+  pageHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 20,
+    marginBottom: 20,
   },
   menuCard: {
     marginHorizontal: 20,

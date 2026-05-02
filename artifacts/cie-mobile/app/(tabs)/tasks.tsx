@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { HamburgerButton } from "@/components/HamburgerButton";
 import { PriorityBadge } from "@/components/PriorityBadge";
 import { SearchBar } from "@/components/SearchBar";
 import { TaskRow } from "@/components/TaskRow";
@@ -48,7 +49,10 @@ export default function TasksScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={[styles.header, { paddingTop: topPad + 12 }]}>
-        <Text style={[styles.title, { color: colors.foreground }]}>My Tasks</Text>
+        <View style={styles.titleRow}>
+          <HamburgerButton />
+          <Text style={[styles.title, { color: colors.foreground }]}>My Tasks</Text>
+        </View>
         <TouchableOpacity
           style={[styles.addBtn, { backgroundColor: colors.primary }]}
           onPress={() => {
@@ -143,6 +147,12 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
+  },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    flex: 1,
   },
   searchWrap: {
     paddingHorizontal: 20,
