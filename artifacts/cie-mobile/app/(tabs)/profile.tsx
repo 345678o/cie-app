@@ -2,9 +2,12 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Alert,
+  Animated,
+  Dimensions,
+  PanResponder,
   Platform,
   ScrollView,
   StyleSheet,
@@ -16,19 +19,250 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HamburgerButton } from "@/components/HamburgerButton";
 import { useTaskContext } from "@/context/TaskContext";
 import { useUser } from "@/context/UserContext";
-import type { Role } from "@/context/UserContext";
+import type { CIEUser, Role } from "@/context/UserContext";
 import { useColors } from "@/hooks/useColors";
 
+const { width } = Dimensions.get("window");
 const ONBOARDED_KEY = "@cie_onboarded";
-const TASKS_KEY = "@cie_tasks";
-const USER_KEY = "@cie_user";
+const TASKS_KEY     = "@cie_tasks";
+const USER_KEY      = "@cie_user";
+const TAB_BAR_HEIGHT = 60;
+
+const CARD_W   = Math.min(220, width * 0.56);
+const CARD_H   = CARD_W * 1.42;
+const STRING_H = 110;
+const PIVOT_H  = STRING_H + CARD_H;
 
 const ROLE_CONFIG: Record<Role, { label: string; bg: string; text: string; icon: React.ComponentProps<typeof Feather>["name"] }> = {
-  admin:  { label: "Admin",  bg: "#EDE9FE", text: "#7C3AED", icon: "shield" },
-  lead:   { label: "Lead",   bg: "#DBEAFE", text: "#1D4ED8", icon: "star" },
-  member: { label: "Member", bg: "#F3F4F6", text: "#4B5563", icon: "user" },
+  admin:  { label: "Admin",  bg: "#EDE9FE", text: "#7C3AED", icon: "shield"  },
+  lead:   { label: "Lead",   bg: "#DBEAFE", text: "#1D4ED8", icon: "star"    },
+  member: { label: "Member", bg: "#F3F4F6", text: "#4B5563", icon: "user"    },
 };
 
+/* ─────────────────────────────────────────
+   Lanyard strap — woven stripe pattern
+───────────────────────────────────────── */
+function Strap({ color }: { color: string }) {
+  const stripes = 14;
+  return (
+    <View style={[ls.strap, { height: STRING_H }]}>
+      {/* Main band */}
+      <View style={[ls.band, { backgroundColor: color }]} />
+      {/* Edge highlights */}
+      <View style={[ls.edge, ls.edgeL, { backgroundColor: "rgba(255,255,255,0.3)" }]} />
+      <View style={[ls.edge, ls.edgeR, { backgroundColor: "rgba(0,0,0,0.12)"       }]} />
+      {/* Cross-stitches */}
+      {Array.from({ length: stripes }).map((_, i) => (
+        <View
+          key={i}
+          style={[
+            ls.stitch,
+            {
+              top: (STRING_H / (stripes + 1)) * (i + 1),
+              backgroundColor: "rgba(255,255,255,0.18)",
+            },
+          ]}
+        />
+      ))}
+    </View>
+  );
+}
+
+/* ─────────────────────────────────────────
+   ID Card face
+───────────────────────────────────────── */
+function IDCard({ user }: { user: CIEUser }) {
+  const rc = ROLE_CONFIG[user.role];
+  return (
+    <View style={[cs.card, { width: CARD_W, height: CARD_H }]}>
+      {/* Hole */}
+      <View style={cs.hole} />
+
+      {/* Header band */}
+      <View style={[cs.header, { backgroundColor: "#7C3AED" }]}>
+        {/* Shine */}
+        <View style={cs.shine} />
+        <View style={cs.headerRow}>
+          <View style={cs.cieLogo}>
+            <Text style={cs.cieLogoText}>CIE</Text>
+          </View>
+          <Text style={cs.headerTitle}>Member Card</Text>
+        </View>
+        {/* Decorative dots */}
+        <View style={cs.dotRow}>
+          {["rgba(255,255,255,0.5)","rgba(255,255,255,0.3)","rgba(255,255,255,0.2)"].map((c,i) => (
+            <View key={i} style={[cs.dot, { backgroundColor: c }]} />
+          ))}
+        </View>
+      </View>
+
+      {/* Avatar */}
+      <View style={cs.avatarWrap}>
+        <View style={[cs.avatar, { backgroundColor: user.color }]}>
+          <Text style={cs.initials}>{user.initials}</Text>
+        </View>
+        {/* Online dot */}
+        <View style={cs.onlineDot} />
+      </View>
+
+      {/* Name & role */}
+      <View style={cs.infoWrap}>
+        <Text style={cs.name} numberOfLines={1}>{user.name}</Text>
+        <View style={[cs.rolePill, { backgroundColor: rc.bg }]}>
+          <Feather name={rc.icon} size={10} color={rc.text} />
+          <Text style={[cs.roleLabel, { color: rc.text }]}>{rc.label}</Text>
+        </View>
+        <Text style={cs.dept} numberOfLines={1}>{user.department}</Text>
+        <Text style={cs.email} numberOfLines={1}>{user.email}</Text>
+      </View>
+
+      {/* Barcode strip */}
+      <View style={cs.barcodeWrap}>
+        <View style={cs.barcodeStrips}>
+          {Array.from({ length: 24 }).map((_, i) => (
+            <View
+              key={i}
+              style={[
+                cs.barLine,
+                {
+                  width: i % 3 === 0 ? 3 : 1.5,
+                  backgroundColor: i % 3 === 0 ? "#1C1917" : "#9CA3AF",
+                },
+              ]}
+            />
+          ))}
+        </View>
+        <Text style={cs.barcodeNum}>CIE-2025-{user.initials}</Text>
+      </View>
+    </View>
+  );
+}
+
+/* ─────────────────────────────────────────
+   Lanyard assembly (pivot + strap + card)
+───────────────────────────────────────── */
+function LanyardCard() {
+  const { user } = useUser();
+  const rotation     = useRef(new Animated.Value(0)).current;
+  const currentAngle = useRef(0);
+  const lastAngle    = useRef(0);
+  const dragging     = useRef(false);
+  const color        = "#7C3AED";
+
+  useEffect(() => {
+    const id = rotation.addListener(({ value }) => { currentAngle.current = value; });
+    return () => rotation.removeListener(id);
+  }, []);
+
+  /* Entry swing */
+  useEffect(() => {
+    Animated.sequence([
+      Animated.delay(250),
+      Animated.spring(rotation, {
+        toValue: 18,
+        useNativeDriver: false,
+        tension: 40,
+        friction: 5,
+      }),
+      Animated.spring(rotation, {
+        toValue: 0,
+        useNativeDriver: false,
+        tension: 30,
+        friction: 5,
+      }),
+    ]).start();
+  }, []);
+
+  /* Idle gentle sway */
+  useEffect(() => {
+    let stopped = false;
+    function sway() {
+      if (stopped || dragging.current) return;
+      Animated.sequence([
+        Animated.timing(rotation, { toValue: 3,  duration: 2200, useNativeDriver: false }),
+        Animated.timing(rotation, { toValue: -3, duration: 2200, useNativeDriver: false }),
+      ]).start(() => { if (!stopped) sway(); });
+    }
+    const t = setTimeout(sway, 3500);
+    return () => { stopped = true; clearTimeout(t); };
+  }, []);
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderGrant: () => {
+        dragging.current = true;
+        rotation.stopAnimation((v) => { lastAngle.current = v; });
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      },
+      onPanResponderMove: (_, gs) => {
+        const newAngle = lastAngle.current + gs.dx * 0.22;
+        const clamped  = Math.max(-45, Math.min(45, newAngle));
+        currentAngle.current = clamped;
+        rotation.setValue(clamped);
+      },
+      onPanResponderRelease: (_, gs) => {
+        dragging.current = false;
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        /* Throw + spring back */
+        const throwTarget = Math.max(-50, Math.min(50,
+          currentAngle.current + gs.vx * 18
+        ));
+        Animated.sequence([
+          Animated.timing(rotation, {
+            toValue: throwTarget,
+            duration: 180,
+            useNativeDriver: false,
+          }),
+          Animated.spring(rotation, {
+            toValue: 0,
+            useNativeDriver: false,
+            tension: 28,
+            friction: 5,
+          }),
+        ]).start();
+      },
+    })
+  ).current;
+
+  /* Rotation around top centre: shift down by half, rotate, shift back */
+  const rotate = rotation.interpolate({
+    inputRange: [-90, 0, 90],
+    outputRange: ["-90deg", "0deg", "90deg"],
+  });
+
+  return (
+    <View style={ps.lanyardOuter}>
+      {/* Ceiling clip */}
+      <View style={ps.clip}>
+        <View style={ps.clipBar} />
+      </View>
+
+      {/* Pivoting assembly */}
+      <Animated.View
+        style={[
+          ps.pivot,
+          {
+            height: PIVOT_H,
+            transform: [
+              { translateY: PIVOT_H / 2 },
+              { rotate },
+              { translateY: -(PIVOT_H / 2) },
+            ],
+          },
+        ]}
+        {...panResponder.panHandlers}
+      >
+        <Strap color={color} />
+        <IDCard user={user} />
+      </Animated.View>
+    </View>
+  );
+}
+
+/* ─────────────────────────────────────────
+   Menu row
+───────────────────────────────────────── */
 interface MenuRowProps {
   icon: React.ComponentProps<typeof Feather>["name"];
   label: string;
@@ -60,21 +294,20 @@ function MenuRow({ icon, label, value, onPress, destructive, colors }: MenuRowPr
   );
 }
 
-const TAB_BAR_HEIGHT = 60;
-
+/* ─────────────────────────────────────────
+   Screen
+───────────────────────────────────────── */
 export default function ProfileScreen() {
-  const colors = useColors();
-  const insets = useSafeAreaInsets();
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
-  const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
-  const { tasks } = useTaskContext();
+  const colors      = useColors();
+  const insets      = useSafeAreaInsets();
+  const topPad      = Platform.OS === "web" ? 67 : insets.top;
+  const bottomPad   = Platform.OS === "web" ? 34 : insets.bottom;
+  const { tasks }   = useTaskContext();
   const { user, setUser } = useUser();
   const [loggingOut, setLoggingOut] = useState(false);
 
-  const completedCount = tasks.filter((t) => t.status === "completed" || t.status === "approved").length;
+  const completedCount  = tasks.filter((t) => t.status === "completed" || t.status === "approved").length;
   const inProgressCount = tasks.filter((t) => t.status === "in_progress").length;
-
-  const rc = ROLE_CONFIG[user.role];
 
   async function doLogout() {
     setLoggingOut(true);
@@ -113,8 +346,7 @@ export default function ProfileScreen() {
 
   function handleSwitchRole(newRole: Role) {
     Haptics.selectionAsync();
-    const newRc = ROLE_CONFIG[newRole];
-    setUser({ role: newRole, color: newRc.text });
+    setUser({ role: newRole, color: ROLE_CONFIG[newRole].text });
   }
 
   return (
@@ -123,33 +355,22 @@ export default function ProfileScreen() {
       contentContainerStyle={{ paddingTop: topPad + 12, paddingBottom: bottomPad + TAB_BAR_HEIGHT + 20 }}
       showsVerticalScrollIndicator={false}
     >
+      {/* Header */}
       <View style={styles.pageHeader}>
         <HamburgerButton />
         <Text style={[styles.pageTitle, { color: colors.foreground }]}>Profile</Text>
       </View>
 
-      {/* Avatar + name + role */}
-      <View style={styles.avatarSection}>
-        <View style={[styles.avatar, { backgroundColor: user.color }]}>
-          <Text style={styles.avatarInitials}>{user.initials}</Text>
-        </View>
-        <Text style={[styles.name, { color: colors.foreground }]}>{user.name}</Text>
-        <Text style={[styles.email, { color: colors.mutedForeground }]}>{user.email}</Text>
-        <View style={styles.roleRow}>
-          <View style={[styles.roleBadge, { backgroundColor: rc.bg }]}>
-            <Feather name={rc.icon} size={12} color={rc.text} />
-            <Text style={[styles.roleText, { color: rc.text }]}>{rc.label}</Text>
-          </View>
-          {user.department !== "General" && (
-            <View style={[styles.deptBadge, { backgroundColor: colors.muted }]}>
-              <Text style={[styles.deptText, { color: colors.mutedForeground }]}>{user.department}</Text>
-            </View>
-          )}
-        </View>
+      {/* ── Lanyard ID card ── */}
+      <View style={[styles.lanyardBg, { backgroundColor: colors.secondary }]}>
+        <LanyardCard />
+        <Text style={[styles.dragHint, { color: colors.mutedForeground }]}>
+          ↔  drag to swing
+        </Text>
       </View>
 
-      {/* Stats row */}
-      <View style={[styles.statsRow, { paddingHorizontal: 20 }]}>
+      {/* Stats */}
+      <View style={[styles.statsRow, { paddingHorizontal: 20, marginTop: 20 }]}>
         <View style={[styles.statBox, { backgroundColor: colors.secondary }]}>
           <Text style={[styles.statNum, { color: colors.primary }]}>{tasks.length}</Text>
           <Text style={[styles.statLabel, { color: colors.primary }]}>Total Tasks</Text>
@@ -164,10 +385,10 @@ export default function ProfileScreen() {
         </View>
       </View>
 
-      {/* Switch Role (demo) */}
+      {/* Switch Role */}
       <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>Switch Role (Demo)</Text>
       <View style={[styles.roleSwitch, { marginHorizontal: 20, marginBottom: 20 }]}>
-        {(["admin", "lead", "member"] as Role[]).map((r) => {
+        {(["admin","lead","member"] as Role[]).map((r) => {
           const c = ROLE_CONFIG[r];
           const active = user.role === r;
           return (
@@ -176,9 +397,9 @@ export default function ProfileScreen() {
               style={[
                 styles.roleSwitchChip,
                 {
-                  backgroundColor: active ? c.bg : colors.card,
-                  borderColor: active ? c.text : colors.border,
-                  borderWidth: active ? 2 : 1,
+                  backgroundColor: active ? c.bg  : colors.card,
+                  borderColor:     active ? c.text : colors.border,
+                  borderWidth:     active ? 2      : 1,
                 },
               ]}
               onPress={() => handleSwitchRole(r)}
@@ -190,27 +411,27 @@ export default function ProfileScreen() {
         })}
       </View>
 
-      {/* Account section */}
+      {/* Account */}
       <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>Account</Text>
       <View style={[styles.menuCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <MenuRow icon="bell" label="Notifications" onPress={() => {}} colors={colors} />
-        <MenuRow icon="shield" label="Privacy & Security" onPress={() => {}} colors={colors} />
+        <MenuRow icon="bell"   label="Notifications"      onPress={() => {}} colors={colors} />
+        <MenuRow icon="shield" label="Privacy & Security"  onPress={() => {}} colors={colors} />
       </View>
 
-      {/* App section */}
+      {/* App */}
       <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>App</Text>
       <View style={[styles.menuCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <MenuRow icon="info" label="Version" value="1.0.0" colors={colors} />
+        <MenuRow icon="info"        label="Version"      value="1.0.0" colors={colors} />
         <MenuRow icon="help-circle" label="Help & Support" onPress={() => {}} colors={colors} />
       </View>
 
-      {/* Danger section */}
+      {/* Danger */}
       <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>Account Actions</Text>
       <View style={[styles.menuCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <MenuRow icon="trash-2" label="Clear All Data" onPress={handleClearData} destructive colors={colors} />
       </View>
 
-      {/* Logout button */}
+      {/* Logout */}
       <View style={{ paddingHorizontal: 20, marginTop: 8 }}>
         <TouchableOpacity
           style={[styles.logoutBtn, { borderColor: colors.high, backgroundColor: colors.highBg }]}
@@ -219,45 +440,302 @@ export default function ProfileScreen() {
           disabled={loggingOut}
         >
           <Feather name="log-out" size={18} color={colors.high} />
-          <Text style={[styles.logoutText, { color: colors.high }]}>{loggingOut ? "Logging out…" : "Log Out"}</Text>
+          <Text style={[styles.logoutText, { color: colors.high }]}>
+            {loggingOut ? "Logging out…" : "Log Out"}
+          </Text>
         </TouchableOpacity>
       </View>
     </ScrollView>
   );
 }
 
+/* ─────────────────────────────────────────
+   Lanyard / Strap styles
+───────────────────────────────────────── */
+const ls = StyleSheet.create({
+  strap: {
+    width: 28,
+    alignSelf: "center",
+    position: "relative",
+    overflow: "hidden",
+  },
+  band: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: 4,
+  },
+  edge: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    width: 4,
+  },
+  edgeL: { left: 2 },
+  edgeR: { right: 2 },
+  stitch: {
+    position: "absolute",
+    left: 6,
+    right: 6,
+    height: 1.5,
+    borderRadius: 1,
+  },
+});
+
+/* ─────────────────────────────────────────
+   ID Card styles
+───────────────────────────────────────── */
+const cs = StyleSheet.create({
+  card: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
+    overflow: "hidden",
+    borderWidth: 1.5,
+    borderColor: "rgba(0,0,0,0.08)",
+    shadowColor: "#000",
+    shadowOpacity: 0.18,
+    shadowOffset: { width: 0, height: 10 },
+    shadowRadius: 24,
+    elevation: 12,
+  },
+  hole: {
+    position: "absolute",
+    top: -8,
+    alignSelf: "center",
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: "#F0EDFC",
+    borderWidth: 2,
+    borderColor: "rgba(0,0,0,0.1)",
+    zIndex: 10,
+  },
+  header: {
+    paddingTop: 18,
+    paddingBottom: 12,
+    paddingHorizontal: 14,
+    borderBottomWidth: 0,
+  },
+  shine: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: "60%",
+    backgroundColor: "rgba(255,255,255,0.08)",
+    borderBottomLeftRadius: 60,
+    borderBottomRightRadius: 60,
+  },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 4,
+  },
+  cieLogo: {
+    backgroundColor: "#F97316",
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderWidth: 1.5,
+    borderColor: "rgba(255,255,255,0.4)",
+  },
+  cieLogoText: {
+    color: "#FFF",
+    fontSize: 10,
+    fontFamily: "Inter_700Bold",
+    letterSpacing: 0.5,
+  },
+  headerTitle: {
+    color: "rgba(255,255,255,0.85)",
+    fontSize: 11,
+    fontFamily: "Inter_500Medium",
+    letterSpacing: 0.5,
+  },
+  dotRow: {
+    flexDirection: "row",
+    gap: 4,
+    marginTop: 8,
+    justifyContent: "flex-end",
+  },
+  dot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  avatarWrap: {
+    alignSelf: "center",
+    marginTop: -22,
+    marginBottom: 8,
+  },
+  avatar: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 3,
+    borderColor: "#FFFFFF",
+    shadowColor: "#000",
+    shadowOpacity: 0.12,
+    shadowOffset: { width: 0, height: 3 },
+    shadowRadius: 6,
+    elevation: 4,
+  },
+  initials: {
+    color: "#FFFFFF",
+    fontSize: 22,
+    fontFamily: "Inter_700Bold",
+  },
+  onlineDot: {
+    position: "absolute",
+    bottom: 2,
+    right: 2,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: "#22C55E",
+    borderWidth: 2,
+    borderColor: "#FFFFFF",
+  },
+  infoWrap: {
+    flex: 1,
+    alignItems: "center",
+    paddingHorizontal: 14,
+    paddingTop: 4,
+    gap: 4,
+  },
+  name: {
+    fontSize: 15,
+    fontFamily: "Inter_700Bold",
+    color: "#1C1917",
+    letterSpacing: 0.1,
+  },
+  rolePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  roleLabel: {
+    fontSize: 11,
+    fontFamily: "Inter_700Bold",
+  },
+  dept: {
+    fontSize: 11,
+    fontFamily: "Inter_500Medium",
+    color: "#6B7280",
+    letterSpacing: 0.2,
+  },
+  email: {
+    fontSize: 10,
+    fontFamily: "Inter_400Regular",
+    color: "#9CA3AF",
+  },
+  barcodeWrap: {
+    paddingHorizontal: 14,
+    paddingBottom: 14,
+    paddingTop: 10,
+    alignItems: "center",
+    gap: 4,
+    borderTopWidth: 1,
+    borderTopColor: "#F3F4F6",
+  },
+  barcodeStrips: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    height: 32,
+    gap: 2,
+  },
+  barLine: {
+    height: "100%",
+    borderRadius: 1,
+  },
+  barcodeNum: {
+    fontSize: 9,
+    fontFamily: "Inter_500Medium",
+    color: "#9CA3AF",
+    letterSpacing: 2,
+  },
+});
+
+/* ─────────────────────────────────────────
+   Pivot / outer styles
+───────────────────────────────────────── */
+const ps = StyleSheet.create({
+  lanyardOuter: {
+    alignItems: "center",
+    paddingTop: 10,
+    paddingBottom: 24,
+  },
+  clip: {
+    alignItems: "center",
+    marginBottom: 0,
+    zIndex: 5,
+  },
+  clipBar: {
+    width: 10,
+    height: 20,
+    backgroundColor: "#9CA3AF",
+    borderRadius: 3,
+    borderWidth: 1.5,
+    borderColor: "#6B7280",
+  },
+  pivot: {
+    alignItems: "center",
+    justifyContent: "flex-start",
+  },
+});
+
+/* ─────────────────────────────────────────
+   Screen styles
+───────────────────────────────────────── */
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  pageTitle: { fontSize: 26, fontFamily: "Inter_700Bold", marginBottom: 20 },
-  avatarSection: { alignItems: "center", marginBottom: 20, paddingHorizontal: 20 },
-  avatar: { width: 80, height: 80, borderRadius: 40, alignItems: "center", justifyContent: "center", marginBottom: 12 },
-  avatarInitials: { color: "#FFFFFF", fontSize: 28, fontFamily: "Inter_700Bold" },
-  name: { fontSize: 20, fontFamily: "Inter_700Bold", marginBottom: 4 },
-  email: { fontSize: 13, fontFamily: "Inter_400Regular", marginBottom: 10 },
-  roleRow: { flexDirection: "row", gap: 8, alignItems: "center" },
-  roleBadge: { flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5 },
-  roleText: { fontSize: 12, fontFamily: "Inter_700Bold" },
-  deptBadge: { borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5 },
-  deptText: { fontSize: 12, fontFamily: "Inter_400Regular" },
-  statsRow: { flexDirection: "row", gap: 10, marginBottom: 24 },
-  statBox: { flex: 1, borderRadius: 14, padding: 12, alignItems: "center" },
-  statNum: { fontSize: 22, fontFamily: "Inter_700Bold" },
-  statLabel: { fontSize: 10, fontFamily: "Inter_500Medium", marginTop: 2, textAlign: "center" },
-  sectionLabel: {
-    fontSize: 11, fontFamily: "Inter_600SemiBold", textTransform: "uppercase",
-    letterSpacing: 0.8, paddingHorizontal: 20, marginBottom: 8,
+  pageHeader: {
+    flexDirection: "row", alignItems: "center",
+    gap: 12, paddingHorizontal: 20, marginBottom: 16,
   },
-  roleSwitch: { flexDirection: "row", gap: 8 },
-  roleSwitchChip: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: 12, paddingVertical: 10 },
+  pageTitle: { fontSize: 26, fontFamily: "Inter_700Bold" },
+  lanyardBg: {
+    borderRadius: 24,
+    marginHorizontal: 20,
+    paddingTop: 4,
+    overflow: "visible",
+  },
+  dragHint: {
+    textAlign: "center",
+    fontSize: 11,
+    fontFamily: "Inter_400Regular",
+    paddingBottom: 14,
+    opacity: 0.7,
+  },
+  statsRow: { flexDirection: "row", gap: 10, marginBottom: 24 },
+  statBox:  { flex: 1, borderRadius: 14, padding: 12, alignItems: "center" },
+  statNum:  { fontSize: 22, fontFamily: "Inter_700Bold" },
+  statLabel:{ fontSize: 10, fontFamily: "Inter_500Medium", marginTop: 2, textAlign: "center" },
+  sectionLabel: {
+    fontSize: 11, fontFamily: "Inter_600SemiBold",
+    textTransform: "uppercase", letterSpacing: 0.8,
+    paddingHorizontal: 20, marginBottom: 8,
+  },
+  roleSwitch:     { flexDirection: "row", gap: 8 },
+  roleSwitchChip: {
+    flex: 1, flexDirection: "row", alignItems: "center",
+    justifyContent: "center", gap: 6, borderRadius: 12, paddingVertical: 10,
+  },
   roleSwitchText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  pageHeader: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, marginBottom: 20 },
-  menuCard: { marginHorizontal: 20, borderRadius: 16, borderWidth: 1, overflow: "hidden", marginBottom: 20 },
+  menuCard: {
+    marginHorizontal: 20, borderRadius: 16, borderWidth: 1,
+    overflow: "hidden", marginBottom: 20,
+  },
   menuRow: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
-    paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 16, paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  menuLeft: { flexDirection: "row", alignItems: "center", gap: 12 },
-  menuIcon: { width: 32, height: 32, borderRadius: 8, alignItems: "center", justifyContent: "center" },
+  menuLeft:  { flexDirection: "row", alignItems: "center", gap: 12 },
+  menuIcon:  { width: 32, height: 32, borderRadius: 8, alignItems: "center", justifyContent: "center" },
   menuLabel: { fontSize: 14, fontFamily: "Inter_500Medium" },
   menuRight: { flexDirection: "row", alignItems: "center", gap: 4 },
   menuValue: { fontSize: 13, fontFamily: "Inter_400Regular" },
