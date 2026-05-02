@@ -13,33 +13,39 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-const { width, height } = Dimensions.get("window");
+const { width } = Dimensions.get("window");
 const ONBOARDED_KEY = "@cie_onboarded";
 
-const ORANGE  = "#F97316";
-const CORAL   = "#FB923C";
-const YELLOW  = "#FCD34D";
-const PURPLE  = "#7C3AED";
-const GREEN   = "#22C55E";
-const BG      = "#FAF8F3";
-const DARK    = "#1C1917";
+const C = {
+  bg:       "#FAF8F3",
+  orange:   "#F97316",
+  orangeL:  "#FDBA74",
+  yellow:   "#FCD34D",
+  purple:   "#7C3AED",
+  green:    "#22C55E",
+  coral:    "#FB923C",
+  skin:     "#FBBF8F",
+  dark:     "#111827",
+  card:     "#FFFFFF",
+  grey:     "#E5E7EB",
+  muted:    "#9CA3AF",
+};
 
-/* ── Grid background ── */
-function GridBg() {
-  const cols = Math.ceil(width / 28) + 1;
-  const rows = 10;
+const BORDER = 2.5;
+
+/* ─────────── Grid background ─────────── */
+function Grid() {
+  const SIZE = 26;
+  const cols = Math.ceil(width / SIZE) + 1;
+  const rows = 14;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       {Array.from({ length: rows }).map((_, r) => (
-        <View key={r} style={{ flexDirection: "row", marginTop: r === 0 ? 0 : 0 }}>
+        <View key={r} style={{ flexDirection: "row" }}>
           {Array.from({ length: cols }).map((_, c) => (
             <View
               key={c}
-              style={{
-                width: 28, height: 28,
-                borderRightWidth: 1, borderBottomWidth: 1,
-                borderColor: "rgba(0,0,0,0.06)",
-              }}
+              style={{ width: SIZE, height: SIZE, borderRightWidth: 1, borderBottomWidth: 1, borderColor: "rgba(0,0,0,0.055)" }}
             />
           ))}
         </View>
@@ -48,158 +54,254 @@ function GridBg() {
   );
 }
 
-/* ── Corporate memphis figure ── */
-function Figure() {
-  const float = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(float, { toValue: -10, duration: 1800, useNativeDriver: false }),
-        Animated.timing(float, { toValue: 0,   duration: 1800, useNativeDriver: false }),
-      ])
-    ).start();
-  }, []);
-
+/* ─────────── Decorative star ─────────── */
+function Star({ size = 16, color = C.yellow, style }: { size?: number; color?: string; style?: object }) {
   return (
-    <Animated.View style={[styles.figureWrap, { transform: [{ translateY: float }] }]}>
-      {/* Shadow blob */}
-      <View style={styles.shadow} />
+    <View style={[{ width: size, height: size, alignItems: "center", justifyContent: "center" }, style]}>
+      <View style={{ width: size, height: BORDER, backgroundColor: color, borderRadius: 2, position: "absolute" }} />
+      <View style={{ width: BORDER, height: size, backgroundColor: color, borderRadius: 2, position: "absolute" }} />
+      <View style={{ width: size * 0.72, height: BORDER, backgroundColor: color, borderRadius: 2, position: "absolute", transform: [{ rotate: "45deg" }] }} />
+      <View style={{ width: size * 0.72, height: BORDER, backgroundColor: color, borderRadius: 2, position: "absolute", transform: [{ rotate: "-45deg" }] }} />
+    </View>
+  );
+}
 
-      {/* ── Left arm (behind body) ── */}
-      <View style={[styles.arm, styles.armLeft]} />
+/* ─────────── Mini bar chart ─────────── */
+function BarChart() {
+  const bars = [
+    { h: 20, color: C.grey },
+    { h: 34, color: C.orange },
+    { h: 26, color: C.grey },
+    { h: 42, color: C.orange },
+    { h: 30, color: C.grey },
+  ];
+  return (
+    <View style={s.chartCard}>
+      <View style={{ flexDirection: "row", gap: 3, marginBottom: 6 }}>
+        <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: C.orange }} />
+        <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: C.grey }} />
+      </View>
+      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 5, height: 44 }}>
+        {bars.map((b, i) => (
+          <View key={i} style={{ width: 10, height: b.h, borderRadius: 4, backgroundColor: b.color }} />
+        ))}
+      </View>
+    </View>
+  );
+}
 
-      {/* ── Body / torso ── */}
-      <View style={styles.torso}>
-        {/* Shirt stripe */}
-        <View style={styles.torsoStripe} />
+/* ─────────── Task card badge ─────────── */
+function TaskBadge() {
+  return (
+    <View style={s.taskCard}>
+      <View style={[s.taskDot, { backgroundColor: C.orange }]} />
+      <View style={{ flex: 1, gap: 5 }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+          <View style={{ width: 64, height: 7, borderRadius: 4, backgroundColor: C.dark }} />
+          <View style={{ width: 22, height: 14, borderRadius: 8, backgroundColor: C.yellow, alignItems: "center", justifyContent: "center" }}>
+            <Text style={{ fontSize: 8, fontFamily: "Inter_700Bold", color: C.dark }}>Hi</Text>
+          </View>
+        </View>
+        <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: C.grey }} />
+      </View>
+    </View>
+  );
+}
+
+/* ─────────── Progress ring badge ─────────── */
+function ProgressBadge() {
+  return (
+    <View style={s.progressCard}>
+      <View style={s.ring}>
+        <View style={[s.ringFill, { borderColor: C.orange }]} />
+        <Text style={s.ringText}>75%</Text>
+      </View>
+      <View style={{ gap: 4, flex: 1 }}>
+        <View style={{ width: 44, height: 6, borderRadius: 3, backgroundColor: C.dark }} />
+        <View style={{ width: 32, height: 5, borderRadius: 3, backgroundColor: C.grey }} />
+      </View>
+    </View>
+  );
+}
+
+/* ─────────── Main character ─────────── */
+function Character({ y }: { y: Animated.Value }) {
+  return (
+    <Animated.View style={[s.character, { transform: [{ translateY: y }] }]}>
+      {/* Platform / seat */}
+      <View style={s.platform} />
+
+      {/* Left arm */}
+      <View style={[s.arm, s.armL]} />
+
+      {/* Body */}
+      <View style={s.body}>
+        <View style={s.bodyAccent} />
+        <View style={s.bodyLogo}>
+          <View style={{ width: 22, height: 5, borderRadius: 3, backgroundColor: C.orange, marginBottom: 3 }} />
+          <View style={{ width: 15, height: 5, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.5)" }} />
+        </View>
       </View>
 
-      {/* ── Head ── */}
-      <View style={styles.head}>
-        {/* Eyes */}
-        <View style={styles.eyeRow}>
-          <View style={styles.eye} />
-          <View style={styles.eye} />
-        </View>
-        {/* Smile */}
-        <View style={styles.smile} />
+      {/* Neck */}
+      <View style={s.neck} />
+
+      {/* Head */}
+      <View style={s.head}>
         {/* Hair */}
-        <View style={styles.hair} />
+        <View style={s.hair} />
+        {/* Eye left */}
+        <View style={[s.eye, { left: 11 }]} />
+        {/* Eye right */}
+        <View style={[s.eye, { right: 11 }]} />
+        {/* Smile */}
+        <View style={s.smile} />
       </View>
 
-      {/* ── Right arm holding tablet ── */}
-      <View style={styles.armRight}>
-        {/* Tablet */}
-        <View style={styles.tablet}>
-          <View style={[styles.tabletBar, { width: "70%", backgroundColor: ORANGE }]} />
-          <View style={[styles.tabletBar, { width: "50%", backgroundColor: YELLOW, marginTop: 4 }]} />
-          <View style={[styles.tabletBar, { width: "85%", backgroundColor: "#E5E7EB", marginTop: 4 }]} />
+      {/* Right arm holding tablet */}
+      <View style={[s.arm, s.armR]}>
+        <View style={s.tablet}>
+          <View style={{ width: "80%", height: 5, borderRadius: 3, backgroundColor: C.orange, marginBottom: 4 }} />
+          <View style={{ width: "60%", height: 5, borderRadius: 3, backgroundColor: C.yellow, marginBottom: 4 }} />
+          <View style={{ width: "90%", height: 5, borderRadius: 3, backgroundColor: C.grey }} />
         </View>
       </View>
 
-      {/* ── Legs ── */}
-      <View style={styles.legsRow}>
-        <View style={[styles.leg, { transform: [{ rotate: "-10deg" }] }]} />
-        <View style={[styles.leg, { transform: [{ rotate: "10deg" }] }]} />
+      {/* Legs */}
+      <View style={s.legsWrap}>
+        <View style={[s.leg, { transform: [{ rotate: "-8deg" }] }]} />
+        <View style={[s.leg, { transform: [{ rotate: "8deg" }] }]} />
       </View>
 
-      {/* ── Shoes ── */}
-      <View style={styles.shoesRow}>
-        <View style={[styles.shoe, { backgroundColor: GREEN }]} />
-        <View style={[styles.shoe, { backgroundColor: ORANGE }]} />
-      </View>
-
-      {/* ── Floating chart badge ── */}
-      <View style={styles.chartBadge}>
-        <View style={styles.chartBars}>
-          {[40, 65, 50, 80, 60].map((h, i) => (
-            <View
-              key={i}
-              style={[styles.bar, { height: h * 0.4, backgroundColor: i === 3 ? ORANGE : "#E5E7EB" }]}
-            />
-          ))}
-        </View>
-      </View>
-
-      {/* ── Floating task chip ── */}
-      <View style={styles.taskChip}>
-        <View style={[styles.taskDot, { backgroundColor: ORANGE }]} />
-        <View style={{ gap: 3 }}>
-          <View style={{ width: 56, height: 6, borderRadius: 3, backgroundColor: DARK }} />
-          <View style={{ width: 40, height: 5, borderRadius: 2.5, backgroundColor: "#D1D5DB" }} />
-        </View>
+      {/* Shoes */}
+      <View style={s.shoesWrap}>
+        <View style={[s.shoe, { backgroundColor: C.green }]} />
+        <View style={[s.shoe, { backgroundColor: C.orange }]} />
       </View>
     </Animated.View>
   );
 }
 
+/* ─────────── Illustration scene ─────────── */
+function Scene() {
+  const float1 = useRef(new Animated.Value(0)).current;
+  const float2 = useRef(new Animated.Value(0)).current;
+  const float3 = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const anim = (val: Animated.Value, dist: number, dur: number) =>
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(val, { toValue: -dist, duration: dur, useNativeDriver: false }),
+          Animated.timing(val, { toValue: 0,     duration: dur, useNativeDriver: false }),
+        ])
+      );
+    anim(float1, 10, 2000).start();
+    anim(float2,  7, 2500).start();
+    anim(float3,  5, 1800).start();
+  }, []);
+
+  return (
+    <View style={s.scene}>
+      <Grid />
+
+      {/* Blobs */}
+      <View style={[s.blob, { width: width * 0.54, height: width * 0.54, backgroundColor: C.orange, opacity: 0.1, top: "15%", alignSelf: "center" }]} />
+      <View style={[s.blob, { width: width * 0.30, height: width * 0.30, backgroundColor: C.yellow, opacity: 0.55, top: "8%",  right: "8%" }]} />
+      <View style={[s.blob, { width: width * 0.18, height: width * 0.18, backgroundColor: C.coral,  opacity: 0.30, bottom: "12%", left: "6%" }]} />
+
+      {/* Character */}
+      <Character y={float1} />
+
+      {/* Floating bar chart — top right */}
+      <Animated.View style={[s.floatTR, { transform: [{ translateY: float2 }] }]}>
+        <BarChart />
+      </Animated.View>
+
+      {/* Floating task card — bottom left */}
+      <Animated.View style={[s.floatBL, { transform: [{ translateY: float3 }] }]}>
+        <TaskBadge />
+      </Animated.View>
+
+      {/* Floating progress — bottom right */}
+      <Animated.View style={[s.floatBR, { transform: [{ translateY: float2 }] }]}>
+        <ProgressBadge />
+      </Animated.View>
+
+      {/* Decorative stars */}
+      <Star size={18} color={C.yellow}  style={s.star1} />
+      <Star size={12} color={C.orange}  style={s.star2} />
+      <Star size={10} color={C.purple}  style={s.star3} />
+      <Star size={14} color={C.green}   style={s.star4} />
+
+      {/* Decorative dots */}
+      <View style={[s.dot3, { backgroundColor: C.orange }]} />
+      <View style={[s.dot3, { backgroundColor: C.yellow, right: 28, top: "42%" }]} />
+    </View>
+  );
+}
+
+/* ─────────── Screen ─────────── */
 export default function OnboardingScreen() {
-  const insets   = useSafeAreaInsets();
-  const topPad   = Platform.OS === "web" ? 67 : insets.top;
+  const insets    = useSafeAreaInsets();
+  const topPad    = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
-  async function handleGetStarted() {
+  async function go() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     await AsyncStorage.setItem(ONBOARDED_KEY, "true");
     router.replace("/(tabs)");
   }
 
   return (
-    <View style={[styles.container, { paddingTop: topPad }]}>
-      {/* ── Top logo ── */}
-      <View style={styles.logoRow}>
-        <View style={styles.logoChip}>
-          <Text style={styles.logoText}>CIE</Text>
+    <View style={[s.screen, { paddingTop: topPad }]}>
+      {/* Logo bar */}
+      <View style={s.logoBar}>
+        <View style={s.logoChip}>
+          <Text style={s.logoChipText}>CIE</Text>
         </View>
-        <Text style={styles.logoLabel}>Task Manager</Text>
+        <Text style={s.logoSub}>Task Manager</Text>
       </View>
 
-      {/* ── Illustration zone ── */}
-      <View style={styles.illustrationZone}>
-        <GridBg />
+      {/* Illustration */}
+      <Scene />
 
-        {/* Background blobs */}
-        <View style={[styles.blob, styles.blobBig,  { backgroundColor: ORANGE, opacity: 0.12 }]} />
-        <View style={[styles.blob, styles.blobMed,  { backgroundColor: YELLOW, opacity: 0.55 }]} />
-        <View style={[styles.blob, styles.blobSmall, { backgroundColor: CORAL, opacity: 0.25 }]} />
-
-        <Figure />
-      </View>
-
-      {/* ── Copy ── */}
-      <View style={[styles.content, { paddingBottom: bottomPad + 20 }]}>
-        <Text style={styles.headline}>
-          UNLEASH YOUR{"\n"}
-          <View style={styles.highlightBox}>
-            <Text style={styles.highlightText}>PRODUCTIVITY</Text>
+      {/* Copy + CTA */}
+      <View style={[s.copy, { paddingBottom: bottomPad + 16 }]}>
+        {/* Tag line */}
+        <View style={s.tagRow}>
+          <View style={s.tagPill}>
+            <Text style={s.tagText}>✦  Productivity App</Text>
           </View>
-          {" "}POTENTIAL
+        </View>
+
+        {/* Headline */}
+        <Text style={s.headLine}>
+          UNLEASH{"\n"}YOUR{" "}
+          <View style={s.hlBox}><Text style={s.hlText}>POTENTIAL</Text></View>
         </Text>
 
-        <Text style={styles.sub}>
+        <Text style={s.body2}>
           Assign tasks, track progress, and collaborate with your CIE team — all in one place.
         </Text>
 
         {/* Dots */}
-        <View style={styles.dots}>
-          <View style={[styles.dotActive, { backgroundColor: ORANGE }]} />
-          <View style={[styles.dotInactive, { backgroundColor: "#D1D5DB" }]} />
-          <View style={[styles.dotInactive, { backgroundColor: "#D1D5DB" }]} />
+        <View style={s.dotsRow}>
+          <View style={[s.dotA, { backgroundColor: C.orange }]} />
+          <View style={[s.dotI, { backgroundColor: C.grey }]} />
+          <View style={[s.dotI, { backgroundColor: C.grey }]} />
         </View>
 
-        <TouchableOpacity
-          style={[styles.cta, { backgroundColor: ORANGE }]}
-          activeOpacity={0.85}
-          onPress={handleGetStarted}
-        >
-          <Text style={styles.ctaText}>Let's start</Text>
+        {/* CTA */}
+        <TouchableOpacity style={s.cta} activeOpacity={0.85} onPress={go}>
+          <Text style={s.ctaText}>Let's start  →</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity onPress={() => router.push("/login")} style={styles.signinBtn}>
-          <Text style={styles.signinText}>
+        {/* Sign in */}
+        <TouchableOpacity onPress={() => router.push("/login")} style={s.signInBtn}>
+          <Text style={s.signInText}>
             Already a member?{" "}
-            <Text style={{ color: ORANGE, fontFamily: "Inter_600SemiBold" }}>Sign in</Text>
+            <Text style={{ color: C.orange, fontFamily: "Inter_700Bold" }}>Sign in</Text>
           </Text>
         </TouchableOpacity>
       </View>
@@ -207,143 +309,137 @@ export default function OnboardingScreen() {
   );
 }
 
-const OUTLINE = 2.5;
-const OL      = DARK;
+/* ─────────── Styles ─────────── */
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: C.bg },
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: BG,
-  },
-  logoRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 24,
-    paddingTop: 10,
-    gap: 10,
+  /* Logo */
+  logoBar: {
+    flexDirection: "row", alignItems: "center",
+    paddingHorizontal: 24, paddingTop: 10, gap: 10,
   },
   logoChip: {
-    backgroundColor: ORANGE,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderWidth: OUTLINE,
-    borderColor: DARK,
+    backgroundColor: C.orange, borderRadius: 10,
+    paddingHorizontal: 10, paddingVertical: 5,
+    borderWidth: BORDER, borderColor: C.dark,
   },
-  logoText: { color: "#FFF", fontFamily: "Inter_700Bold", fontSize: 14 },
-  logoLabel: { color: "#9CA3AF", fontFamily: "Inter_500Medium", fontSize: 14 },
+  logoChipText: { color: "#FFF", fontFamily: "Inter_700Bold", fontSize: 14 },
+  logoSub: { color: C.muted, fontFamily: "Inter_500Medium", fontSize: 14 },
 
-  /* Illustration */
-  illustrationZone: {
+  /* Scene */
+  scene: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
-  },
-  blob: { position: "absolute", borderRadius: 999 },
-  blobBig:   { width: width * 0.6,  height: width * 0.6 },
-  blobMed:   { width: width * 0.28, height: width * 0.28, top: "12%",  right: "12%" },
-  blobSmall: { width: width * 0.18, height: width * 0.18, bottom: "8%", left: "10%" },
-
-  /* Figure */
-  figureWrap: {
-    width: 180,
-    height: 240,
-    alignItems: "center",
     position: "relative",
   },
-  shadow: {
-    position: "absolute",
-    bottom: 0,
-    width: 100,
-    height: 16,
-    borderRadius: 50,
-    backgroundColor: "rgba(0,0,0,0.1)",
+  blob: { position: "absolute", borderRadius: 999 },
+
+  /* Character */
+  character: {
+    width: 200,
+    height: 260,
+    position: "relative",
+    alignItems: "center",
   },
-  /* Head */
-  head: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: "#FDDCBC",
-    borderWidth: OUTLINE,
-    borderColor: OL,
+  platform: {
     position: "absolute",
-    top: 0,
+    bottom: 20,
+    width: 110, height: 18,
+    borderRadius: 9,
+    backgroundColor: C.orangeL,
+    borderWidth: BORDER, borderColor: C.dark,
+  },
+  head: {
+    position: "absolute",
+    top: 10,
+    width: 60, height: 60,
+    borderRadius: 30,
+    backgroundColor: C.skin,
+    borderWidth: BORDER, borderColor: C.dark,
+    zIndex: 10,
     alignItems: "center",
     justifyContent: "center",
-    zIndex: 10,
-  },
-  eyeRow: { flexDirection: "row", gap: 10, marginBottom: 4 },
-  eye: { width: 6, height: 7, borderRadius: 3, backgroundColor: DARK },
-  smile: {
-    width: 18, height: 10,
-    borderBottomLeftRadius: 10, borderBottomRightRadius: 10,
-    borderWidth: 2, borderColor: DARK, borderTopWidth: 0,
   },
   hair: {
     position: "absolute",
-    top: -6,
-    width: 50,
-    height: 22,
-    borderRadius: 12,
-    backgroundColor: DARK,
-    borderWidth: OUTLINE,
-    borderColor: OL,
+    top: -8,
+    width: 56, height: 28,
+    borderRadius: 15,
+    backgroundColor: C.dark,
+    borderWidth: BORDER, borderColor: C.dark,
   },
-  /* Torso */
-  torso: {
+  eye: {
     position: "absolute",
-    top: 44,
-    width: 68,
-    height: 80,
-    borderRadius: 14,
-    backgroundColor: YELLOW,
-    borderWidth: OUTLINE,
-    borderColor: OL,
+    top: 22,
+    width: 7, height: 8,
+    borderRadius: 4,
+    backgroundColor: C.dark,
+  },
+  smile: {
+    position: "absolute",
+    bottom: 13,
+    width: 20, height: 10,
+    borderBottomLeftRadius: 12,
+    borderBottomRightRadius: 12,
+    borderWidth: 2.5,
+    borderColor: C.dark,
+    borderTopWidth: 0,
+  },
+  neck: {
+    position: "absolute",
+    top: 64,
+    width: 14, height: 12,
+    backgroundColor: C.skin,
+    borderLeftWidth: BORDER, borderRightWidth: BORDER, borderColor: C.dark,
+    zIndex: 9,
+  },
+  body: {
+    position: "absolute",
+    top: 68,
+    width: 80, height: 90,
+    borderRadius: 18,
+    backgroundColor: C.yellow,
+    borderWidth: BORDER, borderColor: C.dark,
     overflow: "hidden",
     zIndex: 5,
   },
-  torsoStripe: {
+  bodyAccent: {
     position: "absolute",
-    top: 28,
-    left: 0, right: 0,
-    height: 14,
-    backgroundColor: ORANGE,
-    opacity: 0.5,
+    top: 28, left: 0, right: 0,
+    height: 18,
+    backgroundColor: C.orange,
+    opacity: 0.45,
   },
-  /* Arms */
+  bodyLogo: {
+    position: "absolute",
+    top: 16, left: 14,
+  },
   arm: {
     position: "absolute",
-    width: 20,
-    height: 60,
-    borderRadius: 10,
-    backgroundColor: "#FDDCBC",
-    borderWidth: OUTLINE,
-    borderColor: OL,
+    width: 20, height: 72,
+    borderRadius: 12,
+    backgroundColor: C.skin,
+    borderWidth: BORDER, borderColor: C.dark,
     zIndex: 4,
   },
-  armLeft: { top: 58, left: 16, transform: [{ rotate: "20deg" }] },
-  armRight: {
-    position: "absolute",
-    top: 52,
-    right: 4,
+  armL: { top: 70, left: 20, transform: [{ rotate: "18deg" }] },
+  armR: {
+    top: 65, right: 6,
     zIndex: 15,
-    alignItems: "center",
+    alignItems: "flex-end",
   },
   tablet: {
-    width: 72,
-    height: 54,
-    borderRadius: 8,
-    backgroundColor: "#FFF",
-    borderWidth: OUTLINE,
-    borderColor: OL,
-    padding: 8,
+    width: 80, height: 58,
+    borderRadius: 10,
+    backgroundColor: C.card,
+    borderWidth: BORDER, borderColor: C.dark,
+    padding: 10,
     justifyContent: "center",
+    marginTop: 10,
   },
-  tabletBar: { height: 6, borderRadius: 3 },
-  /* Legs */
-  legsRow: {
+  legsWrap: {
     position: "absolute",
     bottom: 38,
     flexDirection: "row",
@@ -351,110 +447,141 @@ const styles = StyleSheet.create({
     zIndex: 3,
   },
   leg: {
-    width: 22,
-    height: 58,
-    borderRadius: 11,
-    backgroundColor: PURPLE,
-    borderWidth: OUTLINE,
-    borderColor: OL,
+    width: 26, height: 68,
+    borderRadius: 13,
+    backgroundColor: C.purple,
+    borderWidth: BORDER, borderColor: C.dark,
   },
-  /* Shoes */
-  shoesRow: {
+  shoesWrap: {
     position: "absolute",
-    bottom: 16,
+    bottom: 18,
     flexDirection: "row",
-    gap: 14,
-    zIndex: 4,
+    gap: 16,
+    zIndex: 6,
   },
   shoe: {
-    width: 34,
-    height: 18,
-    borderRadius: 9,
-    borderWidth: OUTLINE,
-    borderColor: OL,
+    width: 38, height: 20,
+    borderRadius: 10,
+    borderWidth: BORDER, borderColor: C.dark,
   },
-  /* Floating badges */
-  chartBadge: {
+
+  /* Floating cards */
+  floatTR: { position: "absolute", top: "10%", right: "4%" },
+  floatBL: { position: "absolute", bottom: "12%", left: "2%" },
+  floatBR: { position: "absolute", bottom: "20%", right: "2%" },
+
+  chartCard: {
+    backgroundColor: C.card,
+    borderRadius: 16, padding: 12,
+    borderWidth: BORDER, borderColor: C.dark,
+    shadowColor: C.dark, shadowOpacity: 0.08,
+    shadowOffset: { width: 0, height: 4 }, shadowRadius: 12,
+    elevation: 4,
+  },
+  taskCard: {
+    backgroundColor: C.card,
+    borderRadius: 14, padding: 10,
+    flexDirection: "row", alignItems: "center", gap: 10,
+    borderWidth: BORDER, borderColor: C.dark,
+    width: 150,
+  },
+  taskDot: { width: 10, height: 10, borderRadius: 5, flexShrink: 0 },
+  progressCard: {
+    backgroundColor: C.card,
+    borderRadius: 14, padding: 10,
+    flexDirection: "row", alignItems: "center", gap: 8,
+    borderWidth: BORDER, borderColor: C.dark,
+    width: 100,
+  },
+  ring: {
+    width: 36, height: 36,
+    alignItems: "center", justifyContent: "center",
+  },
+  ringFill: {
     position: "absolute",
-    top: 10,
-    right: -28,
-    backgroundColor: "#FFF",
-    borderRadius: 14,
-    padding: 10,
-    borderWidth: OUTLINE,
-    borderColor: OL,
-    zIndex: 20,
+    width: 36, height: 36,
+    borderRadius: 18,
+    borderWidth: 4,
+    borderRightColor: C.grey,
+    borderTopColor: C.grey,
   },
-  chartBars: { flexDirection: "row", alignItems: "flex-end", gap: 4, height: 32 },
-  bar: { width: 8, borderRadius: 3 },
-  taskChip: {
+  ringText: { fontSize: 9, fontFamily: "Inter_700Bold", color: C.dark },
+
+  /* Stars */
+  star1: { position: "absolute", top: "18%", left: "10%" },
+  star2: { position: "absolute", top: "30%", right: "20%" },
+  star3: { position: "absolute", bottom: "28%", right: "18%" },
+  star4: { position: "absolute", bottom: "14%", left: "20%" },
+  dot3: {
     position: "absolute",
-    bottom: 48,
-    left: -32,
-    backgroundColor: "#FFF",
-    borderRadius: 12,
-    padding: 10,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    borderWidth: OUTLINE,
-    borderColor: OL,
-    zIndex: 20,
+    width: 10, height: 10, borderRadius: 5,
+    left: 24, top: "45%",
   },
-  taskDot: { width: 10, height: 10, borderRadius: 5 },
 
   /* Copy */
-  content: {
-    paddingHorizontal: 28,
-    paddingTop: 12,
+  copy: {
+    paddingHorizontal: 26,
+    paddingTop: 10,
   },
-  headline: {
-    fontSize: 28,
+  tagRow: { marginBottom: 10 },
+  tagPill: {
+    alignSelf: "flex-start",
+    backgroundColor: C.yellow,
+    borderRadius: 20,
+    paddingHorizontal: 12, paddingVertical: 5,
+    borderWidth: 1.5, borderColor: C.dark,
+  },
+  tagText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: C.dark },
+
+  headLine: {
+    fontSize: 30,
     fontFamily: "Inter_700Bold",
-    color: DARK,
-    lineHeight: 36,
-    marginBottom: 12,
+    color: C.dark,
+    lineHeight: 38,
+    marginBottom: 10,
   },
-  highlightBox: {
-    backgroundColor: YELLOW,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-    borderWidth: 1.5,
-    borderColor: DARK,
+  hlBox: {
+    backgroundColor: C.yellow,
+    borderRadius: 6,
+    paddingHorizontal: 6, paddingVertical: 2,
+    borderWidth: 1.5, borderColor: C.dark,
   },
-  highlightText: {
-    fontSize: 28,
+  hlText: {
+    fontSize: 30,
     fontFamily: "Inter_700Bold",
-    color: DARK,
+    color: C.dark,
   },
-  sub: {
+  body2: {
     fontSize: 14,
     fontFamily: "Inter_400Regular",
-    color: "#6B7280",
+    color: C.muted,
     lineHeight: 22,
-    marginBottom: 24,
+    marginBottom: 20,
   },
-  dots: { flexDirection: "row", gap: 6, marginBottom: 22 },
-  dotActive:  { width: 24, height: 7, borderRadius: 4 },
-  dotInactive: { width: 7, height: 7, borderRadius: 4 },
+
+  dotsRow: { flexDirection: "row", gap: 6, marginBottom: 18 },
+  dotA: { width: 28, height: 7, borderRadius: 4 },
+  dotI: { width: 7,  height: 7, borderRadius: 4 },
+
   cta: {
-    borderRadius: 18,
+    borderRadius: 20,
     paddingVertical: 16,
     alignItems: "center",
+    backgroundColor: C.orange,
     marginBottom: 14,
-    borderWidth: OUTLINE,
-    borderColor: DARK,
+    borderWidth: BORDER, borderColor: C.dark,
+    shadowColor: C.orange,
+    shadowOpacity: 0.35,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 12,
+    elevation: 6,
   },
   ctaText: {
     color: "#FFF",
     fontSize: 16,
     fontFamily: "Inter_700Bold",
+    letterSpacing: 0.3,
   },
-  signinBtn: { alignItems: "center", paddingVertical: 4 },
-  signinText: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-    color: "#9CA3AF",
-  },
+  signInBtn: { alignItems: "center", paddingVertical: 2 },
+  signInText: { fontSize: 14, fontFamily: "Inter_400Regular", color: C.muted },
 });
