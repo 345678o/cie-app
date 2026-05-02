@@ -60,6 +60,9 @@ function RootLayoutNav() {
           headerShadowVisible: false,
         }}
       />
+      <Stack.Screen name="announcements" options={{ headerShown: false }} />
+      <Stack.Screen name="members" options={{ headerShown: false }} />
+      <Stack.Screen name="departments" options={{ headerShown: false }} />
     </Stack>
     <Sidebar />
     </View>

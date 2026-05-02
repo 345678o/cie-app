@@ -23,15 +23,19 @@ const ONBOARDED_KEY = "@cie_onboarded";
 interface NavItem {
   label: string;
   icon: React.ComponentProps<typeof Feather>["name"];
-  href: "/(tabs)" | "/(tabs)/tasks" | "/(tabs)/stats" | "/(tabs)/profile";
+  href: string;
   match: string;
+  section?: "main" | "team";
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { label: "Home", icon: "home", href: "/(tabs)", match: "/" },
-  { label: "Tasks", icon: "check-square", href: "/(tabs)/tasks", match: "/tasks" },
-  { label: "Stats", icon: "bar-chart-2", href: "/(tabs)/stats", match: "/stats" },
-  { label: "Profile", icon: "user", href: "/(tabs)/profile", match: "/profile" },
+  { label: "Home",          icon: "home",         href: "/(tabs)",           match: "/",             section: "main" },
+  { label: "Tasks",         icon: "check-square", href: "/(tabs)/tasks",     match: "/tasks",        section: "main" },
+  { label: "Stats",         icon: "bar-chart-2",  href: "/(tabs)/stats",     match: "/stats",        section: "main" },
+  { label: "Announcements", icon: "bell",         href: "/announcements",    match: "/announcements", section: "team" },
+  { label: "Members",       icon: "users",        href: "/members",          match: "/members",       section: "team" },
+  { label: "Departments",   icon: "grid",         href: "/departments",      match: "/departments",   section: "team" },
+  { label: "Profile",       icon: "user",         href: "/(tabs)/profile",   match: "/profile",      section: "main" },
 ];
 
 export function Sidebar() {
@@ -142,43 +146,49 @@ export function Sidebar() {
 
         {/* Nav items */}
         <View style={styles.navList}>
-          {NAV_ITEMS.map((item) => {
+          {NAV_ITEMS.map((item, index) => {
             const active = pathname === item.match || (item.match === "/" && pathname === "");
+            const prevItem = NAV_ITEMS[index - 1];
+            const showSectionHeader = item.section === "team" && (!prevItem || prevItem.section !== "team");
             return (
-              <TouchableOpacity
-                key={item.label}
-                style={[
-                  styles.navItem,
-                  active && { backgroundColor: colors.secondary },
-                ]}
-                onPress={() => navigate(item.href)}
-                activeOpacity={0.7}
-              >
-                <View
-                  style={[
-                    styles.navIconWrap,
-                    { backgroundColor: active ? colors.primary : colors.muted },
-                  ]}
-                >
-                  <Feather
-                    name={item.icon}
-                    size={16}
-                    color={active ? "#FFFFFF" : colors.mutedForeground}
-                  />
-                </View>
-                <Text
-                  style={[
-                    styles.navLabel,
-                    { color: active ? colors.primary : colors.foreground },
-                    active && { fontFamily: "Inter_700Bold" },
-                  ]}
-                >
-                  {item.label}
-                </Text>
-                {active && (
-                  <View style={[styles.activeBar, { backgroundColor: colors.primary }]} />
+              <React.Fragment key={item.label}>
+                {showSectionHeader && (
+                  <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>TEAM</Text>
                 )}
-              </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.navItem,
+                    active && { backgroundColor: colors.secondary },
+                  ]}
+                  onPress={() => navigate(item.href)}
+                  activeOpacity={0.7}
+                >
+                  <View
+                    style={[
+                      styles.navIconWrap,
+                      { backgroundColor: active ? colors.primary : colors.muted },
+                    ]}
+                  >
+                    <Feather
+                      name={item.icon}
+                      size={16}
+                      color={active ? "#FFFFFF" : colors.mutedForeground}
+                    />
+                  </View>
+                  <Text
+                    style={[
+                      styles.navLabel,
+                      { color: active ? colors.primary : colors.foreground },
+                      active && { fontFamily: "Inter_700Bold" },
+                    ]}
+                  >
+                    {item.label}
+                  </Text>
+                  {active && (
+                    <View style={[styles.activeBar, { backgroundColor: colors.primary }]} />
+                  )}
+                </TouchableOpacity>
+              </React.Fragment>
             );
           })}
         </View>
@@ -298,6 +308,14 @@ const styles = StyleSheet.create({
   },
   navList: {
     gap: 4,
+  },
+  sectionLabel: {
+    fontSize: 10,
+    fontFamily: "Inter_600SemiBold",
+    letterSpacing: 1,
+    paddingHorizontal: 10,
+    paddingTop: 8,
+    paddingBottom: 2,
   },
   navItem: {
     flexDirection: "row",
