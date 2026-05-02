@@ -15,6 +15,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Priority } from "@/context/TaskContext";
 import { useTaskContext } from "@/context/TaskContext";
+import { useNotifications } from "@/context/NotificationContext";
 import { useColors } from "@/hooks/useColors";
 
 const ASSIGNEES = [
@@ -58,6 +59,7 @@ export default function CreateTaskScreen() {
   const topPad   = Platform.OS === "web" ? 67 : insets.top;
   const botPad   = Platform.OS === "web" ? 34 : insets.bottom;
   const { addTask } = useTaskContext();
+  const { addNotification } = useNotifications();
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -82,17 +84,26 @@ export default function CreateTaskScreen() {
   function handleCreate() {
     if (!title.trim()) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    const selectedAssignees = ASSIGNEES.filter((a) => assignees.includes(a.id));
     addTask({
       title:           title.trim(),
       description:     description.trim(),
       priority,
       status:          "pending",
       deadline:        new Date(deadline + "T23:59:59").toISOString(),
-      assignees:       ASSIGNEES.filter((a) => assignees.includes(a.id)).map((a) => ({
-                         id: a.id, name: a.name, color: a.color,
-                       })),
+      assignees:       selectedAssignees.map((a) => ({ id: a.id, name: a.name, color: a.color })),
       attachmentCount: 0,
     });
+    if (selectedAssignees.length > 0) {
+      const names = selectedAssignees.map((a) => a.name.split(" ")[0]).join(", ");
+      addNotification({
+        type:    "task",
+        title:   `New task assigned: ${title.trim()}`,
+        body:    `Assigned to ${names} · Due ${new Date(deadline + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })}`,
+        read:    false,
+        sourceId: undefined,
+      });
+    }
     router.back();
   }
 
