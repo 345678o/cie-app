@@ -18,6 +18,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Sidebar } from "@/components/Sidebar";
 import { SidebarProvider } from "@/context/SidebarContext";
 import { TaskProvider } from "@/context/TaskContext";
+import { ThemeProvider } from "@/context/ThemeContext";
 import { UserProvider } from "@/context/UserContext";
 import { useColors } from "@/hooks/useColors";
 
@@ -94,6 +95,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
+          <ThemeProvider>
           <TaskProvider>
             <UserProvider>
             <SidebarProvider>
@@ -105,6 +107,7 @@ export default function RootLayout() {
             </SidebarProvider>
             </UserProvider>
           </TaskProvider>
+          </ThemeProvider>
         </QueryClientProvider>
       </ErrorBoundary>
     </SafeAreaProvider>

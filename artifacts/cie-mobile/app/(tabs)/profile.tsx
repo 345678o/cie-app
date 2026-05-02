@@ -18,8 +18,10 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HamburgerButton } from "@/components/HamburgerButton";
 import { useTaskContext } from "@/context/TaskContext";
+import { useTheme } from "@/context/ThemeContext";
 import { useUser } from "@/context/UserContext";
 import type { CIEUser, Role } from "@/context/UserContext";
+import { THEMES, ThemeKey } from "@/constants/colors";
 import { useColors } from "@/hooks/useColors";
 
 const { width } = Dimensions.get("window");
@@ -299,6 +301,7 @@ function MenuRow({ icon, label, value, onPress, destructive, colors }: MenuRowPr
 ───────────────────────────────────────── */
 export default function ProfileScreen() {
   const colors      = useColors();
+  const { themeKey, setTheme } = useTheme();
   const insets      = useSafeAreaInsets();
   const topPad      = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad   = Platform.OS === "web" ? 34 : insets.bottom;
@@ -409,6 +412,50 @@ export default function ProfileScreen() {
             </TouchableOpacity>
           );
         })}
+      </View>
+
+      {/* Theme Picker */}
+      <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>Appearance</Text>
+      <View style={[styles.menuCard, { backgroundColor: colors.card, borderColor: colors.border, paddingVertical: 16, paddingHorizontal: 16 }]}>
+        <Text style={[styles.menuLabel, { color: colors.foreground, marginBottom: 14 }]}>Colour Theme</Text>
+        <View style={styles.themeGrid}>
+          {(Object.keys(THEMES) as ThemeKey[]).map((key) => {
+            const t = THEMES[key];
+            const active = themeKey === key;
+            return (
+              <TouchableOpacity
+                key={key}
+                style={styles.themeSwatchWrap}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setTheme(key);
+                }}
+                activeOpacity={0.75}
+              >
+                <View
+                  style={[
+                    styles.themeSwatch,
+                    { backgroundColor: t.swatch },
+                    active && styles.themeSwatchActive,
+                  ]}
+                >
+                  {active && (
+                    <Feather name="check" size={14} color="#FFFFFF" />
+                  )}
+                </View>
+                <Text
+                  style={[
+                    styles.themeSwatchLabel,
+                    { color: active ? colors.primary : colors.mutedForeground,
+                      fontFamily: active ? "Inter_600SemiBold" : "Inter_400Regular" },
+                  ]}
+                >
+                  {t.name}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
       </View>
 
       {/* Account */}
@@ -744,4 +791,37 @@ const styles = StyleSheet.create({
     gap: 10, borderRadius: 16, borderWidth: 1.5, paddingVertical: 15,
   },
   logoutText: { fontSize: 15, fontFamily: "Inter_700Bold" },
+  themeGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+  },
+  themeSwatchWrap: {
+    alignItems: "center",
+    gap: 6,
+    width: 52,
+  },
+  themeSwatch: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOpacity: 0.15,
+    shadowOffset: { width: 0, height: 2 },
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  themeSwatchActive: {
+    borderWidth: 3,
+    borderColor: "#FFFFFF",
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 6,
+  },
+  themeSwatchLabel: {
+    fontSize: 11,
+    textAlign: "center",
+  },
 });
