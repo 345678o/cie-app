@@ -20,7 +20,7 @@ import { HamburgerButton } from "@/components/HamburgerButton";
 import { useTaskContext } from "@/context/TaskContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useUser } from "@/context/UserContext";
-import type { CIEUser, Role } from "@/context/UserContext";
+import type { CIEUser, Role, MemberStatus } from "@/context/UserContext";
 import { THEMES, ThemeKey } from "@/constants/colors";
 import { useColors } from "@/hooks/useColors";
 
@@ -39,6 +39,12 @@ const ROLE_CONFIG: Record<Role, { label: string; bg: string; text: string; icon:
   admin:  { label: "Admin",  bg: "#EDE9FE", text: "#7C3AED", icon: "shield"  },
   lead:   { label: "Lead",   bg: "#DBEAFE", text: "#1D4ED8", icon: "star"    },
   member: { label: "Member", bg: "#F3F4F6", text: "#4B5563", icon: "user"    },
+};
+
+const STATUS_CONFIG: Record<MemberStatus, { label: string; bg: string; text: string; dot: string; icon: React.ComponentProps<typeof Feather>["name"] }> = {
+  active:   { label: "Active",   bg: "#DCFCE7", text: "#15803D", dot: "#22C55E", icon: "check-circle" },
+  inactive: { label: "Inactive", bg: "#F3F4F6", text: "#6B7280", dot: "#9CA3AF", icon: "pause-circle" },
+  alumni:   { label: "Alumni",   bg: "#FEF3C7", text: "#B45309", dot: "#F59E0B", icon: "award"        },
 };
 
 /* ─────────────────────────────────────────
@@ -75,6 +81,7 @@ function Strap({ color }: { color: string }) {
 ───────────────────────────────────────── */
 function IDCard({ user }: { user: CIEUser }) {
   const rc = ROLE_CONFIG[user.role];
+  const sc = STATUS_CONFIG[user.memberStatus ?? "active"];
   return (
     <View style={[cs.card, { width: CARD_W, height: CARD_H }]}>
       {/* Hole */}
@@ -90,11 +97,10 @@ function IDCard({ user }: { user: CIEUser }) {
           </View>
           <Text style={cs.headerTitle}>Member Card</Text>
         </View>
-        {/* Decorative dots */}
-        <View style={cs.dotRow}>
-          {["rgba(255,255,255,0.5)","rgba(255,255,255,0.3)","rgba(255,255,255,0.2)"].map((c,i) => (
-            <View key={i} style={[cs.dot, { backgroundColor: c }]} />
-          ))}
+        {/* Status pill top-right */}
+        <View style={[cs.statusPill, { backgroundColor: sc.dot }]}>
+          <View style={cs.statusDotInner} />
+          <Text style={cs.statusPillText}>{sc.label}</Text>
         </View>
       </View>
 
@@ -103,8 +109,8 @@ function IDCard({ user }: { user: CIEUser }) {
         <View style={[cs.avatar, { backgroundColor: user.color }]}>
           <Text style={cs.initials}>{user.initials}</Text>
         </View>
-        {/* Online dot */}
-        <View style={cs.onlineDot} />
+        {/* Status dot */}
+        <View style={[cs.onlineDot, { backgroundColor: sc.dot }]} />
       </View>
 
       {/* Name & role */}
@@ -134,7 +140,7 @@ function IDCard({ user }: { user: CIEUser }) {
             />
           ))}
         </View>
-        <Text style={cs.barcodeNum}>CIE-2025-{user.initials}</Text>
+        <Text style={cs.barcodeNum}>{user.memberId ?? `CIE-${new Date().getFullYear()}-${user.initials}`}</Text>
       </View>
     </View>
   );
@@ -352,6 +358,11 @@ export default function ProfileScreen() {
     setUser({ role: newRole, color: ROLE_CONFIG[newRole].text });
   }
 
+  function handleSwitchStatus(newStatus: MemberStatus) {
+    Haptics.selectionAsync();
+    setUser({ memberStatus: newStatus });
+  }
+
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
@@ -385,6 +396,73 @@ export default function ProfileScreen() {
         <View style={[styles.statBox, { backgroundColor: colors.lowBg }]}>
           <Text style={[styles.statNum, { color: colors.low }]}>{completedCount}</Text>
           <Text style={[styles.statLabel, { color: colors.low }]}>Completed</Text>
+        </View>
+      </View>
+
+      {/* Membership */}
+      <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>Membership</Text>
+      <View style={[styles.menuCard, { backgroundColor: colors.card, borderColor: colors.border, marginBottom: 20 }]}>
+        {/* Member ID row */}
+        <View style={[styles.memberIdRow, { borderBottomColor: colors.border }]}>
+          <View style={[styles.memberIdIcon, { backgroundColor: colors.secondary }]}>
+            <Feather name="credit-card" size={16} color={colors.primary} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.memberIdLabel, { color: colors.mutedForeground }]}>Member ID</Text>
+            <Text style={[styles.memberIdValue, { color: colors.foreground }]}>{user.memberId}</Text>
+          </View>
+          <TouchableOpacity
+            onPress={() => {
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            }}
+            style={[styles.copyBtn, { backgroundColor: colors.secondary }]}
+          >
+            <Feather name="copy" size={13} color={colors.primary} />
+          </TouchableOpacity>
+        </View>
+        {/* Joined year row */}
+        <View style={[styles.memberIdRow, { borderBottomColor: colors.border }]}>
+          <View style={[styles.memberIdIcon, { backgroundColor: "#FEF3C7" }]}>
+            <Feather name="calendar" size={16} color="#B45309" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.memberIdLabel, { color: colors.mutedForeground }]}>Member Since</Text>
+            <Text style={[styles.memberIdValue, { color: colors.foreground }]}>{user.joinedYear ?? new Date().getFullYear()}</Text>
+          </View>
+        </View>
+        {/* Status row */}
+        <View style={[styles.memberIdRow, { borderBottomWidth: 0 }]}>
+          <View style={[styles.memberIdIcon, { backgroundColor: STATUS_CONFIG[user.memberStatus ?? "active"].bg }]}>
+            <Feather name={STATUS_CONFIG[user.memberStatus ?? "active"].icon} size={16} color={STATUS_CONFIG[user.memberStatus ?? "active"].text} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.memberIdLabel, { color: colors.mutedForeground }]}>Status</Text>
+            <View style={styles.statusChipsRow}>
+              {(["active","inactive","alumni"] as MemberStatus[]).map((s) => {
+                const sc = STATUS_CONFIG[s];
+                const active = (user.memberStatus ?? "active") === s;
+                return (
+                  <TouchableOpacity
+                    key={s}
+                    onPress={() => handleSwitchStatus(s)}
+                    style={[
+                      styles.statusChip,
+                      {
+                        backgroundColor: active ? sc.bg : colors.muted,
+                        borderColor:     active ? sc.text : "transparent",
+                        borderWidth:     active ? 1.5 : 0,
+                      },
+                    ]}
+                  >
+                    <View style={[styles.statusChipDot, { backgroundColor: sc.dot }]} />
+                    <Text style={[styles.statusChipText, { color: active ? sc.text : colors.mutedForeground }]}>
+                      {sc.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
         </View>
       </View>
 
@@ -597,11 +675,29 @@ const cs = StyleSheet.create({
     fontFamily: "Inter_500Medium",
     letterSpacing: 0.5,
   },
-  dotRow: {
+  statusPill: {
+    position: "absolute",
+    top: 10,
+    right: 10,
     flexDirection: "row",
+    alignItems: "center",
     gap: 4,
-    marginTop: 8,
-    justifyContent: "flex-end",
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 20,
+    opacity: 0.92,
+  },
+  statusDotInner: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: "rgba(255,255,255,0.8)",
+  },
+  statusPillText: {
+    color: "#FFFFFF",
+    fontSize: 9,
+    fontFamily: "Inter_700Bold",
+    letterSpacing: 0.3,
   },
   dot: {
     width: 6,
@@ -791,6 +887,61 @@ const styles = StyleSheet.create({
     gap: 10, borderRadius: 16, borderWidth: 1.5, paddingVertical: 15,
   },
   logoutText: { fontSize: 15, fontFamily: "Inter_700Bold" },
+  memberIdRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  memberIdIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  memberIdLabel: {
+    fontSize: 11,
+    fontFamily: "Inter_400Regular",
+    marginBottom: 2,
+  },
+  memberIdValue: {
+    fontSize: 14,
+    fontFamily: "Inter_600SemiBold",
+    letterSpacing: 0.5,
+  },
+  copyBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  statusChipsRow: {
+    flexDirection: "row",
+    gap: 6,
+    marginTop: 6,
+    flexWrap: "wrap",
+  },
+  statusChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 20,
+  },
+  statusChipDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  statusChipText: {
+    fontSize: 12,
+    fontFamily: "Inter_600SemiBold",
+  },
   themeGrid: {
     flexDirection: "row",
     flexWrap: "wrap",

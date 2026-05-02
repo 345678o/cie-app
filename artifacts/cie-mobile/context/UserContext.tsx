@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 
 export type Role = "admin" | "lead" | "member";
+export type MemberStatus = "active" | "inactive" | "alumni";
 
 export interface CIEUser {
   name: string;
@@ -10,6 +11,9 @@ export interface CIEUser {
   role: Role;
   department: string;
   color: string;
+  memberId: string;
+  memberStatus: MemberStatus;
+  joinedYear: number;
 }
 
 interface UserContextValue {
@@ -21,6 +25,16 @@ interface UserContextValue {
   isLoading: boolean;
 }
 
+export function generateMemberId(): string {
+  const year = new Date().getFullYear();
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let suffix = "";
+  for (let i = 0; i < 6; i++) {
+    suffix += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return `CIE-${year}-${suffix}`;
+}
+
 const DEFAULT_USER: CIEUser = {
   name: "CIE Member",
   email: "member@cie.in",
@@ -28,6 +42,9 @@ const DEFAULT_USER: CIEUser = {
   role: "member",
   department: "General",
   color: "#7C3AED",
+  memberId: generateMemberId(),
+  memberStatus: "active",
+  joinedYear: new Date().getFullYear(),
 };
 
 const USER_KEY = "@cie_user";
@@ -48,7 +65,14 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.getItem(USER_KEY).then((raw) => {
       if (raw) {
         try {
-          setUserState(JSON.parse(raw));
+          const parsed = JSON.parse(raw) as Partial<CIEUser>;
+          setUserState({
+            ...DEFAULT_USER,
+            ...parsed,
+            memberId:     parsed.memberId     ?? generateMemberId(),
+            memberStatus: parsed.memberStatus ?? "active",
+            joinedYear:   parsed.joinedYear   ?? new Date().getFullYear(),
+          });
         } catch {}
       }
       setIsLoading(false);

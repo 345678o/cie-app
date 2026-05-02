@@ -16,7 +16,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
-import { useUser } from "@/context/UserContext";
+import { useUser, generateMemberId } from "@/context/UserContext";
 import type { Role } from "@/context/UserContext";
 
 const ONBOARDED_KEY = "@cie_onboarded";
@@ -82,6 +82,9 @@ export default function LoginScreen() {
       role,
       department: role === "admin" ? "Operations & Finance" : role === "lead" ? "Technical" : "General",
       color: rc.text,
+      memberId: generateMemberId(),
+      memberStatus: "active",
+      joinedYear: new Date().getFullYear(),
     });
 
     await AsyncStorage.setItem(ONBOARDED_KEY, "true");
