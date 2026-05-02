@@ -1,0 +1,198 @@
+Build a full-stack productivity and task management application for an organization called "Centre for Innovation and Entrepreneurship (CIE)".
+
+### 🧩 Tech Stack Requirements
+
+* Frontend (Web): Next.js (App Router, TypeScript)
+* Mobile App: React Native with Expo Go
+* Backend: Node.js (Express or Next.js API routes)
+* Database: MongoDB or PostgreSQL
+* Authentication: JWT-based login system
+* UI: Clean, modern dashboard (Tailwind CSS or NativeWind)
+
+---
+
+### 🏢 Organization Structure
+
+#### Departments (7):
+
+* Technical
+* Graphic Design
+* Photography
+* Content
+* Creatives
+* Promotions & Sponsorship
+* Operations & Finance
+
+#### Verticals:
+
+* Microprojects
+* Product Development
+* Core & Events
+* CIE Studio
+* Inventory
+* Cohort
+
+Each member:
+
+* Belongs to ONE department
+* Can belong to MULTIPLE verticals
+
+---
+
+### 👥 User Roles
+
+#### 1. Admin
+
+* Login with email/password
+* Can:
+
+  * Create and manage departments & verticals
+  * Appoint department leads
+  * Register council members
+  * View all tasks and activity logs
+  * Send announcements
+
+---
+
+#### 2. Department Leads
+
+* Login with email
+* Can:
+
+  * Add/remove members to their department
+  * Assign members to verticals
+  * Create and assign tasks
+  * Track task progress of their department
+  * Approve/reject task completion
+
+---
+
+#### 3. Council Members
+
+* Login with email
+* Can:
+
+  * View assigned tasks
+  * Accept/Reject task requests
+  * Update task progress
+  * Mark tasks as completed
+  * View announcements
+  * Manage personal task dashboard
+
+---
+
+### 📋 Core Features
+
+#### 🔐 Authentication
+
+* Role-based login (Admin / Lead / Member)
+* Secure JWT sessions
+
+---
+
+#### 📊 Dashboard
+
+* Personalized dashboard for each user:
+
+  * Pending tasks
+  * Completed tasks
+  * Assigned verticals
+  * Notifications
+
+---
+
+#### ✅ Task Management System
+
+* Leads assign tasks to members
+* Members receive task requests (Accept/Reject)
+* Task statuses:
+
+  * Pending
+  * Accepted
+  * In Progress
+  * Completed
+* Task includes:
+
+  * Title
+  * Description
+  * Deadline
+  * Department
+  * Vertical
+  * Assigned Member
+
+---
+
+#### 📢 Announcements Page
+
+* Admin can post announcements
+* Visible to all members
+* Timestamp + author
+
+---
+
+#### 🔔 Notifications System
+
+* Real-time or simulated notifications:
+
+  * New task assigned
+  * Task request received
+  * Task approved/rejected
+  * Announcements
+
+---
+
+#### 🧑‍🤝‍🧑 Member Management
+
+* Admin adds leads
+* Leads manage members
+* Members assigned to departments + verticals
+
+---
+
+### 📱 Mobile App (React Native with Expo)
+
+* Same features as web app:
+
+  * Login
+  * Dashboard
+  * Task updates
+  * Notifications
+  * Announcements
+
+---
+
+### 🎨 UI/UX Requirements
+
+* Minimal, modern UI
+* Card-based dashboard
+* Clean navigation:
+
+  * Home
+  * Tasks
+  * Announcements
+  * Profile
+
+---
+
+### 📂 Deliverables
+
+* Fully working frontend (Next.js)
+* Fully working mobile app (Expo React Native)
+* Backend API with authentication
+* Database schema
+* Folder structure
+* Sample dummy data
+* Clear setup instructions
+
+---
+
+### 🚀 Bonus Features (Optional)
+
+* Dark mode
+* Search & filter tasks
+* Analytics dashboard
+* Activity logs
+
+---
+
+Generate complete code with proper folder structure and comments.
