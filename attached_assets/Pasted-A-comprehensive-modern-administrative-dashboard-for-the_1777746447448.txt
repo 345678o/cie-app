@@ -1,0 +1,36 @@
+A comprehensive, modern administrative dashboard for the Centre for Innovation and Entrepreneurship (CIE). Built with performance, security, and a premium "Midnight Brutalism" design aesthetic in mind.
+
+## 🚀 Features
+
+- **Comprehensive Management Modules**: Fully modernized pages for Members, Departments, Verticals, Leads, Tasks, Attendance, Announcements, Events, Finance, Reports, Messages, Settings, and Analytics.
+- **Interactive 3D Lanyard ID Badge**: A unique, physics-based 3D interactive badge powered by React Three Fiber and Rapier.
+- **Midnight Brutalism & Sunset Brutalist Design**: A dynamic, premium dark-mode theme with high-contrast UI components, providing a sleek and modern user experience.
+- **Role-Based Access Control**: Secure, role-based UI components and management forms tailored for different administrative levels.
+- **Supabase Integration**: Robust and secure production database connectivity for real-time data management and authentication.
+- **High-Performance UI**: Built with Radix UI primitives, Tailwind CSS, and Framer Motion for pixel-perfect, responsive, and interactive layouts.
+
+### 👥 User Roles & Permissions
+
+The dashboard implements a strict 3-tier role-based access control system to ensure data security and proper delegation of responsibilities:
+
+#### 👑 Administrator (Admin)
+The highest level of access, typically reserved for Core Team members or the President/Vice-President.
+- **Full Dashboard Access**: Can view and manage all 9 core modules (Finance, Analytics, Settings, etc.).
+- **User Management**: Can add, remove, or edit members across the entire organization.
+- **Appoint Leads**: Has the exclusive ability to assign or revoke Department and Vertical Leads.
+- **Global Announcements**: Can create, pin, and delete global announcements (e.g., HR, Urgent, Events).
+- **Organization Analytics**: Views high-level analytics, task health, and productivity metrics across all departments.
+
+#### 🛡️ Department Lead (Lead)
+Managers responsible for specific departments (e.g., Technical, Design, Content) or verticals.
+- **Department View**: Can monitor the productivity and activity of members within their specific department.
+- **Task Management**: Can create, assign, and track tasks for their department members.
+- **Attendance & Reports**: Can mark attendance and generate departmental reports.
+- **Restricted Access**: Cannot access global financial data, overarching organization settings, or modify other departments.
+
+#### 👤 Member
+General members of the organization who belong to specific departments and verticals.
+- **Personal Dashboard**: Can view their assigned tasks, deadlines, and personal productivity score.
+- **Task Execution**: Can update the status of their assigned tasks (e.g., from 'To Do' to 'In Progress' or 'Completed').
+- **Read-Only Access**: Can view general announcements, upcoming events, and their own attendance records.
+- **Restricted Actions**: Cannot assign tasks to others, appoint leads, or view global analytics.
