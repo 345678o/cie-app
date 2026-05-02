@@ -51,20 +51,26 @@ export function Sidebar() {
     setTimeout(() => router.push(href as any), 10);
   }
 
+  async function doLogout() {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    await AsyncStorage.removeItem(ONBOARDED_KEY);
+    router.replace("/");
+  }
+
   function handleLogout() {
     closeSidebar();
+    if (Platform.OS === "web") {
+      setTimeout(() => {
+        if (window.confirm("Are you sure you want to log out?")) {
+          doLogout();
+        }
+      }, 200);
+      return;
+    }
     setTimeout(() => {
       Alert.alert("Log Out", "Are you sure you want to log out?", [
         { text: "Cancel", style: "cancel" },
-        {
-          text: "Log Out",
-          style: "destructive",
-          onPress: async () => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-            await AsyncStorage.removeItem(ONBOARDED_KEY);
-            router.replace("/onboarding");
-          },
-        },
+        { text: "Log Out", style: "destructive", onPress: doLogout },
       ]);
     }, 250);
   }

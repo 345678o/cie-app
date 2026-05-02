@@ -66,41 +66,45 @@ export default function ProfileScreen() {
   const completedCount = tasks.filter((t) => t.status === "completed" || t.status === "approved").length;
   const inProgressCount = tasks.filter((t) => t.status === "in_progress").length;
 
+  async function doLogout() {
+    setLoggingOut(true);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    await AsyncStorage.removeItem(ONBOARDED_KEY);
+    router.replace("/");
+  }
+
   function handleLogout() {
-    Alert.alert(
-      "Log Out",
-      "Are you sure you want to log out?",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Log Out",
-          style: "destructive",
-          onPress: async () => {
-            setLoggingOut(true);
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-            await AsyncStorage.removeItem(ONBOARDED_KEY);
-            router.replace("/onboarding");
-          },
-        },
-      ]
-    );
+    if (Platform.OS === "web") {
+      if (window.confirm("Are you sure you want to log out?")) {
+        doLogout();
+      }
+      return;
+    }
+    Alert.alert("Log Out", "Are you sure you want to log out?", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Log Out", style: "destructive", onPress: doLogout },
+    ]);
+  }
+
+  async function doClearData() {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    await AsyncStorage.multiRemove([ONBOARDED_KEY, TASKS_KEY]);
+    router.replace("/");
   }
 
   function handleClearData() {
+    if (Platform.OS === "web") {
+      if (window.confirm("This will delete all tasks and reset the app. This cannot be undone.")) {
+        doClearData();
+      }
+      return;
+    }
     Alert.alert(
       "Clear All Data",
       "This will delete all tasks and reset the app. This cannot be undone.",
       [
         { text: "Cancel", style: "cancel" },
-        {
-          text: "Clear Data",
-          style: "destructive",
-          onPress: async () => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-            await AsyncStorage.multiRemove([ONBOARDED_KEY, TASKS_KEY]);
-            router.replace("/onboarding");
-          },
-        },
+        { text: "Clear Data", style: "destructive", onPress: doClearData },
       ]
     );
   }
