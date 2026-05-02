@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "mp7gLHp5wdW0OGN1xc7he"
+uri = "file://artifacts/cie-mobile/assets/images/icon.png"
+type = "image"
+title = "CIE app icon purple"
