@@ -27,22 +27,35 @@ const ROLE_CONFIG = {
 
 const ONBOARDED_KEY = "@cie_onboarded";
 
+type NavSection = "main" | "team" | "insights" | "app";
+
 interface NavItem {
   label: string;
   icon: React.ComponentProps<typeof Feather>["name"];
   href: string;
   match: string;
-  section?: "main" | "team";
+  section: NavSection;
 }
 
+const SECTION_LABELS: Record<NavSection, string> = {
+  main: "",
+  team: "TEAM",
+  insights: "INSIGHTS",
+  app: "APP",
+};
+
 const NAV_ITEMS: NavItem[] = [
-  { label: "Home",          icon: "home",         href: "/(tabs)",           match: "/",             section: "main" },
-  { label: "Tasks",         icon: "check-square", href: "/(tabs)/tasks",     match: "/tasks",        section: "main" },
-  { label: "Stats",         icon: "bar-chart-2",  href: "/(tabs)/stats",     match: "/stats",        section: "main" },
+  { label: "Home",          icon: "home",         href: "/(tabs)",           match: "/",              section: "main" },
+  { label: "Tasks",         icon: "check-square", href: "/(tabs)/tasks",     match: "/tasks",         section: "main" },
+  { label: "Stats",         icon: "bar-chart-2",  href: "/(tabs)/stats",     match: "/stats",         section: "main" },
   { label: "Announcements", icon: "bell",         href: "/announcements",    match: "/announcements", section: "team" },
   { label: "Members",       icon: "users",        href: "/members",          match: "/members",       section: "team" },
   { label: "Departments",   icon: "grid",         href: "/departments",      match: "/departments",   section: "team" },
-  { label: "Profile",       icon: "user",         href: "/(tabs)/profile",   match: "/profile",      section: "main" },
+  { label: "Verticals",     icon: "layers",       href: "/verticals",        match: "/verticals",     section: "team" },
+  { label: "Events",        icon: "calendar",     href: "/events",           match: "/events",        section: "team" },
+  { label: "Analytics",     icon: "pie-chart",    href: "/analytics",        match: "/analytics",     section: "insights" },
+  { label: "Profile",       icon: "user",         href: "/(tabs)/profile",   match: "/profile",       section: "app" },
+  { label: "Settings",      icon: "settings",     href: "/settings",         match: "/settings",      section: "app" },
 ];
 
 export function Sidebar() {
@@ -162,11 +175,13 @@ export function Sidebar() {
           {NAV_ITEMS.map((item, index) => {
             const active = pathname === item.match || (item.match === "/" && pathname === "");
             const prevItem = NAV_ITEMS[index - 1];
-            const showSectionHeader = item.section === "team" && (!prevItem || prevItem.section !== "team");
+            const sectionChanged = item.section !== prevItem?.section;
+            const labelText = SECTION_LABELS[item.section];
+            const showSectionHeader = sectionChanged && !!labelText;
             return (
               <React.Fragment key={item.label}>
                 {showSectionHeader && (
-                  <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>TEAM</Text>
+                  <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>{labelText}</Text>
                 )}
                 <TouchableOpacity
                   style={[
