@@ -7,6 +7,7 @@ import {
   Alert,
   Animated,
   Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -171,7 +172,7 @@ export function Sidebar() {
         <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
         {/* Nav items */}
-        <View style={styles.navList}>
+        <ScrollView style={styles.navList} showsVerticalScrollIndicator={false}>
           {NAV_ITEMS.map((item, index) => {
             const active = pathname === item.match || (item.match === "/" && pathname === "");
             const prevItem = NAV_ITEMS[index - 1];
@@ -219,9 +220,7 @@ export function Sidebar() {
               </React.Fragment>
             );
           })}
-        </View>
-
-        <View style={{ flex: 1 }} />
+        </ScrollView>
 
         <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
