@@ -85,7 +85,7 @@ export default function OnboardingScreen() {
           <Text style={styles.ctaText}>Get Started</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity onPress={handleGetStarted} style={styles.signinBtn}>
+        <TouchableOpacity onPress={() => router.push("/login")} style={styles.signinBtn}>
           <Text style={[styles.signinText, { color: colors.mutedForeground }]}>
             Already a member?{" "}
             <Text style={{ color: colors.primary, fontFamily: "Inter_600SemiBold" }}>Sign in</Text>
