@@ -62,6 +62,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Departments",   icon: "grid",         href: "/departments",      match: "/departments",   section: "team",     roles: ["admin"] },
   { label: "Verticals",     icon: "layers",       href: "/verticals",        match: "/verticals",     section: "team",     roles: ["admin"] },
   { label: "Resources",     icon: "hard-drive",   href: "/resources",        match: "/resources",     section: "manage",   roles: ["admin","lead","member"] },
+  { label: "Feedback",      icon: "message-circle",href: "/feedback",        match: "/feedback",      section: "manage",   roles: ["admin","lead","member"] },
   { label: "Reports",       icon: "file-text",    href: "/reports",          match: "/reports",       section: "manage",   roles: ["admin","lead"] },
   { label: "Finance",       icon: "dollar-sign",  href: "/finance",          match: "/finance",       section: "manage",   roles: ["admin"] },
   { label: "Analytics",     icon: "pie-chart",    href: "/analytics",        match: "/analytics",     section: "insights", roles: ["admin"] },

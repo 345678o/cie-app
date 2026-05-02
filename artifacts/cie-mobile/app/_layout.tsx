@@ -74,6 +74,7 @@ function RootLayoutNav() {
       <Stack.Screen name="discussions" options={{ headerShown: false }} />
       <Stack.Screen name="teams" options={{ headerShown: false }} />
       <Stack.Screen name="resources" options={{ headerShown: false }} />
+      <Stack.Screen name="feedback" options={{ headerShown: false }} />
     </Stack>
     <Sidebar />
     </View>
