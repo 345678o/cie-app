@@ -7,6 +7,7 @@ import tasksRouter from "./tasks";
 import announcementsRouter from "./announcements";
 import notificationsRouter from "./notifications";
 import dashboardRouter from "./dashboard";
+import attendanceRouter from "./attendance";
 
 const router: IRouter = Router();
 
@@ -18,5 +19,6 @@ router.use("/tasks", tasksRouter);
 router.use("/announcements", announcementsRouter);
 router.use("/notifications", notificationsRouter);
 router.use("/dashboard", dashboardRouter);
+router.use("/attendance", attendanceRouter);
 
 export default router;

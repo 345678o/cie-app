@@ -23,6 +23,8 @@ tags:
     description: Notifications
   - name: dashboard
     description: Dashboard and analytics
+  - name: attendance
+    description: Attendance tracking
 
 paths:
   /healthz:
@@ -729,6 +731,96 @@ paths:
         "200":
           description: All marked read
 
+  # ─── Attendance ──────────────────────────────────────────
+  /attendance:
+    get:
+      operationId: listAttendance
+      tags: [attendance]
+      summary: List attendance records
+      parameters:
+        - name: userId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: date
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: month
+          in: query
+          description: "YYYY-MM format"
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: List of attendance records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AttendanceRecord"
+    post:
+      operationId: markAttendance
+      tags: [attendance]
+      summary: Mark attendance for today
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [present, late]
+      responses:
+        "201":
+          description: Attendance marked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceRecord"
+        "409":
+          description: Already marked for today
+
+  /attendance/today:
+    get:
+      operationId: getTodayAttendance
+      tags: [attendance]
+      summary: Get current user's attendance for today
+      responses:
+        "200":
+          description: Today's attendance or null
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/AttendanceRecord"
+                  - type: "null"
+
+  /attendance/summary:
+    get:
+      operationId: getAttendanceSummary
+      tags: [attendance]
+      summary: Get attendance summary stats
+      parameters:
+        - name: userId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: month
+          in: query
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: Attendance summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceSummary"
+
   # ─── Dashboard / Analytics ───────────────────────────────
   /dashboard/summary:
     get:
@@ -1240,3 +1332,52 @@ components:
         - rejected
         - byDepartment
         - byVertical
+
+    AttendanceRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        date:
+          type: string
+        status:
+          type: string
+          enum: [present, late, absent]
+        markedAt:
+          type: string
+        userName:
+          type: ["string", "null"]
+      required:
+        - id
+        - userId
+        - date
+        - status
+        - markedAt
+
+    AttendanceSummary:
+      type: object
+      properties:
+        userId:
+          type: integer
+        month:
+          type: string
+        present:
+          type: integer
+        late:
+          type: integer
+        absent:
+          type: integer
+        total:
+          type: integer
+        workingDays:
+          type: integer
+      required:
+        - userId
+        - month
+        - present
+        - late
+        - absent
+        - total
+        - workingDays

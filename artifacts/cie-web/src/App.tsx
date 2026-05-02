@@ -15,6 +15,7 @@ import Departments from "@/pages/Departments";
 import Verticals from "@/pages/Verticals";
 import Members from "@/pages/Members";
 import Profile from "@/pages/Profile";
+import Attendance from "@/pages/Attendance";
 import Landing from "@/pages/Landing";
 import { useSyncUser, getGetMeQueryKey } from "@workspace/api-client-react";
 
@@ -163,6 +164,7 @@ function AppRoutes() {
             <Route path="/departments" component={() => <ProtectedRoute component={Departments} />} />
             <Route path="/verticals" component={() => <ProtectedRoute component={Verticals} />} />
             <Route path="/members" component={() => <ProtectedRoute component={Members} />} />
+            <Route path="/attendance" component={() => <ProtectedRoute component={Attendance} />} />
             <Route path="/profile" component={() => <ProtectedRoute component={Profile} />} />
             <Route component={NotFound} />
           </Switch>

@@ -312,6 +312,35 @@ export interface TaskStats {
   byVertical: TaskStatsByVerticalItem[];
 }
 
+export type AttendanceRecordStatus =
+  (typeof AttendanceRecordStatus)[keyof typeof AttendanceRecordStatus];
+
+export const AttendanceRecordStatus = {
+  present: "present",
+  late: "late",
+  absent: "absent",
+} as const;
+
+export interface AttendanceRecord {
+  id: number;
+  userId: number;
+  date: string;
+  status: AttendanceRecordStatus;
+  markedAt: string;
+  /** @nullable */
+  userName?: string | null;
+}
+
+export interface AttendanceSummary {
+  userId: number;
+  month: string;
+  present: number;
+  late: number;
+  absent: number;
+  total: number;
+  workingDays: number;
+}
+
 export type ListUsersParams = {
   /**
    * @nullable
@@ -362,6 +391,45 @@ export type ListAnnouncementsParams = {
    * @nullable
    */
   limit?: number | null;
+};
+
+export type ListAttendanceParams = {
+  /**
+   * @nullable
+   */
+  userId?: number | null;
+  /**
+   * @nullable
+   */
+  date?: string | null;
+  /**
+   * YYYY-MM format
+   * @nullable
+   */
+  month?: string | null;
+};
+
+export type MarkAttendanceBodyStatus =
+  (typeof MarkAttendanceBodyStatus)[keyof typeof MarkAttendanceBodyStatus];
+
+export const MarkAttendanceBodyStatus = {
+  present: "present",
+  late: "late",
+} as const;
+
+export type MarkAttendanceBody = {
+  status?: MarkAttendanceBodyStatus;
+};
+
+export type GetAttendanceSummaryParams = {
+  /**
+   * @nullable
+   */
+  userId?: number | null;
+  /**
+   * @nullable
+   */
+  month?: string | null;
 };
 
 export type GetActivityFeedParams = {

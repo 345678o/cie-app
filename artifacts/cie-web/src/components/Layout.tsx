@@ -4,7 +4,7 @@ import { useClerk, useUser } from "@clerk/react";
 import { useGetMe, useListNotifications } from "@workspace/api-client-react";
 import {
   LayoutDashboard, CheckSquare, Megaphone, Building2, Layers,
-  Users, Bell, LogOut, Menu, ChevronRight
+  Users, Bell, LogOut, Menu, ChevronRight, CalendarCheck
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/tasks", label: "Tasks", icon: CheckSquare },
+  { href: "/attendance", label: "Attendance", icon: CalendarCheck },
   { href: "/announcements", label: "Announcements", icon: Megaphone },
   { href: "/departments", label: "Departments", icon: Building2 },
   { href: "/verticals", label: "Verticals", icon: Layers },

@@ -1,0 +1,169 @@
+Build a full-stack web application called "CIE App" for an organization (Centre for Innovation and Entrepreneurship).
+
+IMPORTANT:
+Build this step-by-step. Do NOT implement everything at once.
+Start with core features and expand gradually.
+
+---
+
+## 🧩 TECH STACK
+
+- Next.js (App Router, TypeScript)
+- Tailwind CSS
+- Supabase (Auth + PostgreSQL + Realtime)
+
+---
+
+## 🏢 ORGANIZATION STRUCTURE
+
+Departments:
+- Technical
+- Graphic Design
+- Photography
+- Content
+- Creatives
+- Promotions & Sponsorship
+- Operations & Finance
+
+Verticals:
+- Microprojects
+- Product Development
+- Core & Events
+- CIE Studio
+- Inventory
+- Cohort
+
+Each user:
+- Has one department
+- Can have multiple verticals
+
+---
+
+## 👥 ROLES
+
+- Admin
+- Lead
+- Member
+
+---
+
+# ⚡ STEP 1 — AUTH + USERS
+
+Implement:
+
+- Login system (email + password using Supabase)
+- Store user roles in database
+- Redirect to dashboard after login
+
+---
+
+# ⚡ STEP 2 — DATABASE SCHEMA
+
+Create tables:
+
+users:
+- id
+- email
+- role
+- department
+- verticals
+
+tasks:
+- id
+- title
+- description
+- assigned_to
+- assigned_by
+- status
+- deadline
+
+announcements:
+- id
+- title
+- message
+- created_by
+
+attendance:
+- id
+- user_id
+- date
+- status
+
+---
+
+# ⚡ STEP 3 — DASHBOARD
+
+Create dashboard:
+
+- Show welcome message
+- Show role
+- Cards:
+  - Tasks summary
+  - Attendance status
+  - Announcements preview
+
+---
+
+# ⚡ STEP 4 — TASK SYSTEM
+
+- Leads can assign tasks
+- Members can:
+  - Accept / Reject
+  - Update status
+
+Task states:
+- pending
+- accepted
+- in_progress
+- completed
+
+---
+
+# ⚡ STEP 5 — ANNOUNCEMENTS
+
+- Admin creates announcements
+- All users can view
+
+---
+
+# ⚡ STEP 6 — ATTENDANCE
+
+- Button: "Mark Attendance"
+- Prevent duplicate entries per day
+
+---
+
+# ⚡ STEP 7 — ROLE-BASED UI
+
+Admin:
+- Full access
+
+Lead:
+- Manage tasks + team
+
+Member:
+- Only own tasks
+
+Hide UI based on role
+
+---
+
+# ⚡ STEP 8 — CLEAN UI
+
+- Sidebar navigation
+- Dashboard cards
+- Minimal modern design
+
+---
+
+# OUTPUT
+
+Generate:
+- Working Next.js app
+- Supabase integration
+- Clean components
+- Proper folder structure
+- Comments in code
+
+DO NOT skip steps.
+Build sequentially.

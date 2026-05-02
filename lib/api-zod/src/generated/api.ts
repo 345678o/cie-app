@@ -771,6 +771,65 @@ export const MarkNotificationReadResponse = zod.object({
 });
 
 /**
+ * @summary List attendance records
+ */
+export const ListAttendanceQueryParams = zod.object({
+  userId: zod.coerce.number().nullish(),
+  date: zod.coerce.string().nullish(),
+  month: zod.coerce.string().nullish().describe("YYYY-MM format"),
+});
+
+export const ListAttendanceResponseItem = zod.object({
+  id: zod.number(),
+  userId: zod.number(),
+  date: zod.string(),
+  status: zod.enum(["present", "late", "absent"]),
+  markedAt: zod.string(),
+  userName: zod.string().nullish(),
+});
+export const ListAttendanceResponse = zod.array(ListAttendanceResponseItem);
+
+/**
+ * @summary Mark attendance for today
+ */
+export const MarkAttendanceBody = zod.object({
+  status: zod.enum(["present", "late"]).optional(),
+});
+
+/**
+ * @summary Get current user's attendance for today
+ */
+export const GetTodayAttendanceResponse = zod.union([
+  zod.object({
+    id: zod.number(),
+    userId: zod.number(),
+    date: zod.string(),
+    status: zod.enum(["present", "late", "absent"]),
+    markedAt: zod.string(),
+    userName: zod.string().nullish(),
+  }),
+  zod.null(),
+]);
+
+/**
+ * @summary Get attendance summary stats
+ */
+export const GetAttendanceSummaryQueryParams = zod.object({
+  userId: zod.coerce.number().nullish(),
+  month: zod.coerce.string().nullish(),
+});
+
+export const GetAttendanceSummaryResponse = zod.object({
+  userId: zod.number(),
+  month: zod.string(),
+  present: zod.number(),
+  late: zod.number(),
+  absent: zod.number(),
+  total: zod.number(),
+  workingDays: zod.number(),
+});
+
+/**
  * @summary Get personalized dashboard summary
  */
 export const GetDashboardSummaryResponse = zod.object({

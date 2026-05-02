@@ -6,3 +6,4 @@ export * from "./tasks";
 export * from "./announcements";
 export * from "./notifications";
 export * from "./activityLog";
+export * from "./attendance";
