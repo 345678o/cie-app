@@ -46,10 +46,7 @@ function RootLayoutNav() {
         name="create-task"
         options={{
           presentation: "modal",
-          headerTitle: "New Task",
-          headerStyle: { backgroundColor: colors.background },
-          headerTintColor: colors.foreground,
-          headerShadowVisible: false,
+          headerShown: false,
         }}
       />
       <Stack.Screen

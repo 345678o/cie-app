@@ -18,6 +18,7 @@ import { HamburgerButton } from "@/components/HamburgerButton";
 import { SearchBar } from "@/components/SearchBar";
 import { TaskRow } from "@/components/TaskRow";
 import { useTaskContext } from "@/context/TaskContext";
+import { useUser } from "@/context/UserContext";
 import { useColors } from "@/hooks/useColors";
 
 const TAB_BAR_HEIGHT = 60;
@@ -29,6 +30,9 @@ export default function HomeScreen() {
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
   const [search, setSearch] = useState("");
   const { tasks, todayTasks } = useTaskContext();
+  const { user } = useUser();
+
+  const firstName = user.name?.split(" ")[0] ?? "there";
 
   const featuredTasks = useMemo(
     () => tasks.filter((t) => t.status === "in_progress" || t.status === "accepted"),
@@ -46,63 +50,68 @@ export default function HomeScreen() {
   const dayName = today.toLocaleDateString("en-US", { weekday: "long" });
   const dateStr = today.toLocaleDateString("en-US", { month: "long", day: "numeric" });
 
+  const totalCount = tasks.length;
+  const doneCount = tasks.filter((t) => t.status === "completed" || t.status === "approved").length;
+  const highCount = tasks.filter((t) => t.priority === "high" && t.status !== "completed").length;
+  const activeCount = tasks.filter((t) => t.status === "in_progress").length;
+
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={{
         paddingTop: topPad + 8,
-        paddingBottom: bottomPad + TAB_BAR_HEIGHT + 20,
+        paddingBottom: bottomPad + TAB_BAR_HEIGHT + 24,
       }}
       showsVerticalScrollIndicator={false}
     >
-      {/* Header */}
+      {/* ── Header ── */}
       <View style={styles.headerRow}>
-        <View style={styles.headerLeft}>
-          <HamburgerButton />
-          <View>
-            <Text style={[styles.dateText, { color: colors.mutedForeground }]}>
-              {dayName}, {dateStr}
-            </Text>
-            <Text style={[styles.greeting, { color: colors.foreground }]}>
-              Hello, CIE Team 👋
-            </Text>
-          </View>
+        <HamburgerButton />
+        <View style={{ flex: 1, marginLeft: 12 }}>
+          <Text style={[styles.dateLine, { color: colors.mutedForeground }]}>
+            {dayName}, {dateStr}
+          </Text>
         </View>
         <TouchableOpacity
-          style={[styles.iconBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
+          style={[styles.notifBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
           onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
         >
           <Feather name="bell" size={18} color={colors.foreground} />
         </TouchableOpacity>
       </View>
 
-      {/* Summary chips */}
-      <View style={styles.summaryRow}>
-        <View style={[styles.summaryChip, { backgroundColor: colors.secondary }]}>
-          <Text style={[styles.summaryNum, { color: colors.primary }]}>{tasks.length}</Text>
-          <Text style={[styles.summaryLabel, { color: colors.primary }]}>Total</Text>
-        </View>
-        <View style={[styles.summaryChip, { backgroundColor: colors.highBg }]}>
-          <Text style={[styles.summaryNum, { color: colors.high }]}>
-            {tasks.filter((t) => t.priority === "high" && t.status !== "completed").length}
-          </Text>
-          <Text style={[styles.summaryLabel, { color: colors.high }]}>High</Text>
-        </View>
-        <View style={[styles.summaryChip, { backgroundColor: colors.mediumBg }]}>
-          <Text style={[styles.summaryNum, { color: colors.medium }]}>
-            {tasks.filter((t) => t.status === "in_progress").length}
-          </Text>
-          <Text style={[styles.summaryLabel, { color: colors.medium }]}>Active</Text>
-        </View>
-        <View style={[styles.summaryChip, { backgroundColor: colors.lowBg }]}>
-          <Text style={[styles.summaryNum, { color: colors.low }]}>
-            {tasks.filter((t) => t.status === "completed" || t.status === "approved").length}
-          </Text>
-          <Text style={[styles.summaryLabel, { color: colors.low }]}>Done</Text>
+      {/* ── Bold greeting ── */}
+      <View style={styles.greetingBlock}>
+        <Text style={[styles.greetingHello, { color: colors.foreground }]}>
+          Hello, {firstName}! 👋
+        </Text>
+        <View style={styles.greetingTaskRow}>
+          <Text style={[styles.greetingCount, { color: colors.primary }]}>{totalCount}</Text>
+          <Text style={[styles.greetingTaskLabel, { color: colors.foreground }]}> Tasks today</Text>
         </View>
       </View>
 
-      {/* Search + Add */}
+      {/* ── Stats row ── */}
+      <View style={styles.statsRow}>
+        <View style={[styles.statCard, { backgroundColor: colors.primary }]}>
+          <Text style={styles.statNum}>{activeCount}</Text>
+          <Text style={styles.statLabel}>Active</Text>
+        </View>
+        <View style={[styles.statCard, { backgroundColor: "#FEE2E2" }]}>
+          <Text style={[styles.statNum, { color: "#DC2626" }]}>{highCount}</Text>
+          <Text style={[styles.statLabel, { color: "#DC2626" }]}>High</Text>
+        </View>
+        <View style={[styles.statCard, { backgroundColor: "#DCFCE7" }]}>
+          <Text style={[styles.statNum, { color: "#15803D" }]}>{doneCount}</Text>
+          <Text style={[styles.statLabel, { color: "#15803D" }]}>Done</Text>
+        </View>
+        <View style={[styles.statCard, { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1 }]}>
+          <Text style={[styles.statNum, { color: colors.foreground }]}>{totalCount}</Text>
+          <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Total</Text>
+        </View>
+      </View>
+
+      {/* ── Search + Add ── */}
       <View style={[styles.searchRow, { paddingHorizontal: 20 }]}>
         <View style={{ flex: 1 }}>
           <SearchBar value={search} onChangeText={setSearch} placeholder="Search tasks..." />
@@ -119,41 +128,44 @@ export default function HomeScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Active Tasks label */}
+      {/* ── Active Tasks (featured cards) ── */}
       {featuredTasks.length > 0 && (
-        <View style={[styles.sectionHeader, { paddingHorizontal: 20 }]}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Active Tasks</Text>
-          <TouchableOpacity onPress={() => router.push("/(tabs)/tasks")}>
-            <Text style={[styles.sectionLink, { color: colors.primary }]}>See all</Text>
-          </TouchableOpacity>
-        </View>
+        <>
+          <View style={[styles.sectionHeader, { paddingHorizontal: 20 }]}>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Tasks</Text>
+            <TouchableOpacity
+              style={styles.seeMoreBtn}
+              onPress={() => router.push("/(tabs)/tasks")}
+            >
+              <Text style={[styles.seeMoreText, { color: colors.primary }]}>See more</Text>
+              <Feather name="chevron-right" size={14} color={colors.primary} />
+            </TouchableOpacity>
+          </View>
+
+          <FlatList
+            horizontal
+            data={featuredTasks}
+            keyExtractor={(t) => t.id}
+            contentContainerStyle={{ paddingHorizontal: 20, gap: 12, paddingBottom: 4 }}
+            showsHorizontalScrollIndicator={false}
+            scrollEnabled={featuredTasks.length > 1}
+            renderItem={({ item, index }) => (
+              <View style={{ width: 280 }}>
+                <FeaturedTaskCard task={item} colorIndex={index} />
+              </View>
+            )}
+          />
+        </>
       )}
 
-      {/* Featured task cards — horizontal */}
-      {featuredTasks.length > 0 && (
-        <FlatList
-          horizontal
-          data={featuredTasks}
-          keyExtractor={(t) => t.id}
-          contentContainerStyle={{ paddingHorizontal: 20, gap: 12, paddingBottom: 4 }}
-          showsHorizontalScrollIndicator={false}
-          scrollEnabled={featuredTasks.length > 1}
-          renderItem={({ item }) => (
-            <View style={{ width: 270 }}>
-              <FeaturedTaskCard task={item} />
-            </View>
-          )}
-        />
-      )}
-
-      {/* Today's Tasks */}
-      <View style={[styles.sectionHeader, { paddingHorizontal: 20, marginTop: 8 }]}>
+      {/* ── Today's Tasks ── */}
+      <View style={[styles.sectionHeader, { paddingHorizontal: 20, marginTop: 10 }]}>
         <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-          {search ? "Search Results" : "Today's Tasks"}
+          {search ? "Search Results" : "Today's tasks"}
         </Text>
-        <Text style={[styles.sectionCount, { color: colors.mutedForeground }]}>
-          {filteredToday.length}
-        </Text>
+        <View style={[styles.countBadge, { backgroundColor: colors.secondary }]}>
+          <Text style={[styles.countBadgeText, { color: colors.primary }]}>{filteredToday.length}</Text>
+        </View>
       </View>
 
       <View style={{ paddingHorizontal: 20 }}>
@@ -172,13 +184,13 @@ export default function HomeScreen() {
         )}
       </View>
 
-      {/* Upcoming */}
+      {/* ── Upcoming ── */}
       {!search && (
         <>
-          <View style={[styles.sectionHeader, { paddingHorizontal: 20, marginTop: 8 }]}>
+          <View style={[styles.sectionHeader, { paddingHorizontal: 20, marginTop: 10 }]}>
             <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Upcoming</Text>
             <TouchableOpacity onPress={() => router.push("/(tabs)/tasks")}>
-              <Text style={[styles.sectionLink, { color: colors.primary }]}>All tasks</Text>
+              <Text style={[styles.seeMoreText, { color: colors.primary }]}>All tasks</Text>
             </TouchableOpacity>
           </View>
           <View style={{ paddingHorizontal: 20 }}>
@@ -191,9 +203,7 @@ export default function HomeScreen() {
                 return d > now;
               })
               .slice(0, 3)
-              .map((task) => (
-                <TaskRow key={task.id} task={task} />
-              ))}
+              .map((task) => <TaskRow key={task.id} task={task} />)}
           </View>
         </>
       )}
@@ -202,59 +212,64 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
+  container: { flex: 1 },
   headerRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 20,
-    marginBottom: 16,
+    marginBottom: 4,
   },
-  headerLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    flex: 1,
-  },
-  dateText: {
+  dateLine: {
     fontSize: 12,
     fontFamily: "Inter_400Regular",
+  },
+  notifBtn: {
+    width: 40, height: 40, borderRadius: 12,
+    alignItems: "center", justifyContent: "center", borderWidth: 1,
+  },
+  greetingBlock: {
+    paddingHorizontal: 20,
+    marginBottom: 20,
+    marginTop: 6,
+  },
+  greetingHello: {
+    fontSize: 22,
+    fontFamily: "Inter_500Medium",
     marginBottom: 2,
   },
-  greeting: {
-    fontSize: 22,
+  greetingTaskRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+  },
+  greetingCount: {
+    fontSize: 42,
     fontFamily: "Inter_700Bold",
+    lineHeight: 50,
   },
-  iconBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
+  greetingTaskLabel: {
+    fontSize: 28,
+    fontFamily: "Inter_700Bold",
+    lineHeight: 50,
   },
-  summaryRow: {
+  statsRow: {
     flexDirection: "row",
     gap: 8,
     paddingHorizontal: 20,
-    marginBottom: 16,
+    marginBottom: 20,
   },
-  summaryChip: {
-    flex: 1,
-    borderRadius: 14,
-    padding: 10,
-    alignItems: "center",
+  statCard: {
+    flex: 1, borderRadius: 16, padding: 12, alignItems: "center",
   },
-  summaryNum: {
-    fontSize: 20,
+  statNum: {
+    fontSize: 22,
     fontFamily: "Inter_700Bold",
+    color: "#FFF",
   },
-  summaryLabel: {
+  statLabel: {
     fontSize: 10,
     fontFamily: "Inter_500Medium",
-    marginTop: 1,
+    color: "rgba(255,255,255,0.85)",
+    marginTop: 2,
   },
   searchRow: {
     flexDirection: "row",
@@ -263,12 +278,8 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   addBtn: {
-    width: 46,
-    height: 46,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
+    width: 46, height: 46, borderRadius: 14,
+    alignItems: "center", justifyContent: "center", flexShrink: 0,
   },
   sectionHeader: {
     flexDirection: "row",
@@ -280,27 +291,26 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: "Inter_700Bold",
   },
-  sectionLink: {
+  seeMoreBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+  },
+  seeMoreText: {
     fontSize: 13,
     fontFamily: "Inter_500Medium",
   },
-  sectionCount: {
-    fontSize: 13,
-    fontFamily: "Inter_500Medium",
+  countBadge: {
+    borderRadius: 12, paddingHorizontal: 10, paddingVertical: 2,
+  },
+  countBadgeText: {
+    fontSize: 12,
+    fontFamily: "Inter_700Bold",
   },
   emptyState: {
-    borderRadius: 16,
-    padding: 24,
-    alignItems: "center",
-    gap: 8,
-    borderWidth: 1,
+    borderRadius: 16, padding: 24,
+    alignItems: "center", gap: 8, borderWidth: 1,
   },
-  emptyTitle: {
-    fontSize: 15,
-    fontFamily: "Inter_600SemiBold",
-  },
-  emptyDesc: {
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-  },
+  emptyTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  emptyDesc:  { fontSize: 13, fontFamily: "Inter_400Regular" },
 });
