@@ -120,9 +120,9 @@ export default function LoginScreen() {
 
         {/* Headline */}
         <View style={styles.headlineWrap}>
-          <Text style={[styles.headline, { color: colors.foreground }]}>Welcome{"\n"}Back!</Text>
+          <Text style={[styles.headline, { color: colors.foreground }]}>Let's get{"\n"}you set up!</Text>
           <Text style={[styles.subheadline, { color: colors.mutedForeground }]}>
-            Log in to continue managing your club with ease.
+            Choose your role, enter your details and jump in.
           </Text>
         </View>
 

@@ -1,4 +1,3 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import React, { useEffect, useRef } from "react";
@@ -14,7 +13,6 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const { width } = Dimensions.get("window");
-const ONBOARDED_KEY = "@cie_onboarded";
 
 const C = {
   bg:       "#FAF8F3",
@@ -247,10 +245,9 @@ export default function OnboardingScreen() {
   const topPad    = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
-  async function go() {
+  function go() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    await AsyncStorage.setItem(ONBOARDED_KEY, "true");
-    router.replace("/(tabs)");
+    router.push("/login");
   }
 
   return (
@@ -297,13 +294,6 @@ export default function OnboardingScreen() {
           <Text style={s.ctaText}>Let's start  →</Text>
         </TouchableOpacity>
 
-        {/* Sign in */}
-        <TouchableOpacity onPress={() => router.push("/login")} style={s.signInBtn}>
-          <Text style={s.signInText}>
-            Already a member?{" "}
-            <Text style={{ color: C.orange, fontFamily: "Inter_700Bold" }}>Sign in</Text>
-          </Text>
-        </TouchableOpacity>
       </View>
     </View>
   );
