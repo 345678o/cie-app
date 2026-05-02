@@ -16,6 +16,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HamburgerButton } from "@/components/HamburgerButton";
+import { useNotifications } from "@/context/NotificationContext";
 import { useUser } from "@/context/UserContext";
 import { useColors } from "@/hooks/useColors";
 
@@ -137,13 +138,35 @@ export default function EventsScreen() {
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
+  const { addNotification } = useNotifications();
+
   const [events, setEvents] = useState<CIEEvent[]>(SAMPLE_EVENTS);
   const [filter, setFilter] = useState<EventCategory | "All">("All");
   const [expanded, setExpanded] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
+  const [reminders, setReminders] = useState<Set<string>>(new Set());
   const [form, setForm] = useState({ title: "", description: "", category: "Workshop" as EventCategory, date: "", time: "", location: "" });
 
   const canCreate = isAdmin || isLead;
+
+  function toggleReminder(event: CIEEvent) {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setReminders((prev) => {
+      const next = new Set(prev);
+      if (next.has(event.id)) {
+        next.delete(event.id);
+      } else {
+        next.add(event.id);
+        addNotification({
+          type: "event",
+          title: `Reminder set: ${event.title}`,
+          body: `${daysUntil(event.date)} · ${event.time} · ${event.location}`,
+          href: "/events",
+        });
+      }
+      return next;
+    });
+  }
 
   const filtered = filter === "All" ? events : events.filter((e) => e.category === filter);
 
@@ -324,6 +347,31 @@ export default function EventsScreen() {
                     </TouchableOpacity>
                   </View>
 
+                  {/* Reminder toggle */}
+                  <TouchableOpacity
+                    style={[
+                      styles.reminderBtn,
+                      {
+                        backgroundColor: reminders.has(item.id) ? "#EDE9FE" : colors.muted,
+                        borderColor: reminders.has(item.id) ? "#7C3AED" : "transparent",
+                        borderWidth: reminders.has(item.id) ? 1.5 : 0,
+                      },
+                    ]}
+                    onPress={() => toggleReminder(item)}
+                  >
+                    <Feather
+                      name={reminders.has(item.id) ? "bell" : "bell-off"}
+                      size={13}
+                      color={reminders.has(item.id) ? "#7C3AED" : colors.mutedForeground}
+                    />
+                    <Text style={[
+                      styles.reminderBtnText,
+                      { color: reminders.has(item.id) ? "#7C3AED" : colors.mutedForeground },
+                    ]}>
+                      {reminders.has(item.id) ? "Reminder set" : "Remind me"}
+                    </Text>
+                  </TouchableOpacity>
+
                   {isAdmin && (
                     <TouchableOpacity
                       style={[styles.deleteBtn, { backgroundColor: colors.highBg }]}
@@ -452,6 +500,8 @@ const styles = StyleSheet.create({
   rsvpCount: { fontSize: 13, fontFamily: "Inter_500Medium" },
   rsvpBtn: { flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 7 },
   rsvpBtnText: { fontSize: 13, fontFamily: "Inter_700Bold" },
+  reminderBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, borderRadius: 10, paddingVertical: 10 },
+  reminderBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
   deleteBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, borderRadius: 10, paddingVertical: 10 },
   deleteBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
   empty: { alignItems: "center", paddingTop: 60, gap: 10 },

@@ -16,6 +16,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HamburgerButton } from "@/components/HamburgerButton";
+import { useNotifications } from "@/context/NotificationContext";
 import { useUser } from "@/context/UserContext";
 import { useColors } from "@/hooks/useColors";
 
@@ -92,6 +93,8 @@ export default function AnnouncementsScreen() {
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
+  const { addNotification } = useNotifications();
+
   const [announcements, setAnnouncements] = useState<Announcement[]>(SAMPLE);
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState({ title: "", content: "", category: "General" });
@@ -122,6 +125,12 @@ export default function AnnouncementsScreen() {
       createdAt: new Date().toISOString(),
     };
     setAnnouncements([next, ...announcements]);
+    addNotification({
+      type: "announcement",
+      title: next.title,
+      body: next.content.length > 100 ? next.content.slice(0, 97) + "…" : next.content,
+      href: "/announcements",
+    });
     setForm({ title: "", content: "", category: "General" });
     setShowModal(false);
   }

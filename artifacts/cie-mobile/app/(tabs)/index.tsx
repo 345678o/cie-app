@@ -17,6 +17,7 @@ import { FeaturedTaskCard } from "@/components/FeaturedTaskCard";
 import { HamburgerButton } from "@/components/HamburgerButton";
 import { SearchBar } from "@/components/SearchBar";
 import { TaskRow } from "@/components/TaskRow";
+import { useNotifications } from "@/context/NotificationContext";
 import { useTaskContext } from "@/context/TaskContext";
 import { useUser } from "@/context/UserContext";
 import { useColors } from "@/hooks/useColors";
@@ -31,6 +32,7 @@ export default function HomeScreen() {
   const [search, setSearch] = useState("");
   const { tasks, todayTasks } = useTaskContext();
   const { user } = useUser();
+  const { unreadCount } = useNotifications();
 
   const firstName = user.name?.split(" ")[0] ?? "there";
 
@@ -74,9 +76,14 @@ export default function HomeScreen() {
         </View>
         <TouchableOpacity
           style={[styles.notifBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
-          onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
+          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/notifications" as any); }}
         >
           <Feather name="bell" size={18} color={colors.foreground} />
+          {unreadCount > 0 && (
+            <View style={[styles.notifBadge, { backgroundColor: colors.primary }]}>
+              <Text style={styles.notifBadgeText}>{unreadCount > 9 ? "9+" : unreadCount}</Text>
+            </View>
+          )}
         </TouchableOpacity>
       </View>
 
@@ -226,6 +233,14 @@ const styles = StyleSheet.create({
   notifBtn: {
     width: 40, height: 40, borderRadius: 12,
     alignItems: "center", justifyContent: "center", borderWidth: 1,
+  },
+  notifBadge: {
+    position: "absolute", top: -4, right: -4,
+    minWidth: 16, height: 16, borderRadius: 8,
+    alignItems: "center", justifyContent: "center", paddingHorizontal: 3,
+  },
+  notifBadgeText: {
+    color: "#FFFFFF", fontSize: 9, fontFamily: "Inter_700Bold",
   },
   greetingBlock: {
     paddingHorizontal: 20,

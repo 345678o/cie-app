@@ -16,6 +16,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Sidebar } from "@/components/Sidebar";
+import { NotificationProvider } from "@/context/NotificationContext";
 import { SidebarProvider } from "@/context/SidebarContext";
 import { TaskProvider } from "@/context/TaskContext";
 import { ThemeProvider } from "@/context/ThemeContext";
@@ -69,6 +70,8 @@ function RootLayoutNav() {
       <Stack.Screen name="finance" options={{ headerShown: false }} />
       <Stack.Screen name="reports" options={{ headerShown: false }} />
       <Stack.Screen name="calendar" options={{ headerShown: false }} />
+      <Stack.Screen name="notifications" options={{ headerShown: false }} />
+      <Stack.Screen name="discussions" options={{ headerShown: false }} />
     </Stack>
     <Sidebar />
     </View>
@@ -96,6 +99,7 @@ export default function RootLayout() {
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
           <ThemeProvider>
+          <NotificationProvider>
           <TaskProvider>
             <UserProvider>
             <SidebarProvider>
@@ -107,6 +111,7 @@ export default function RootLayout() {
             </SidebarProvider>
             </UserProvider>
           </TaskProvider>
+          </NotificationProvider>
           </ThemeProvider>
         </QueryClientProvider>
       </ErrorBoundary>
