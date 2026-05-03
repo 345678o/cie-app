@@ -93,7 +93,7 @@ export function Sidebar() {
   async function doLogout() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     await AsyncStorage.removeItem(ONBOARDED_KEY);
-    router.replace("/");
+    router.replace("/login");
   }
 
   function handleLogout() {
