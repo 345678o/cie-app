@@ -1,8 +1,6 @@
 import { Router } from "express";
 import { getAuth } from "@clerk/express";
-import { db } from "@workspace/db";
-import { verticalsTable, userVerticalsTable, usersTable } from "@workspace/db";
-import { eq, inArray } from "drizzle-orm";
+import { supabase } from "../lib/supabase";
 
 const router = Router();
 
@@ -10,13 +8,16 @@ router.get("/", async (req, res) => {
   const { userId } = getAuth(req);
   if (!userId) { res.status(401).json({ error: "Unauthorized" }); return; }
 
-  const verts = await db.select().from(verticalsTable);
-  const uvs = await db.select().from(userVerticalsTable);
+  const { data: verts, error } = await supabase.from("verticals").select("*");
+  if (error) { res.status(500).json({ error: error.message }); return; }
 
+  const { data: uvs } = await supabase.from("user_verticals").select("vertical_id");
   const countMap: Record<number, number> = {};
-  uvs.forEach((uv) => { countMap[uv.verticalId] = (countMap[uv.verticalId] ?? 0) + 1; });
+  (uvs ?? []).forEach((uv: any) => {
+    countMap[uv.vertical_id] = (countMap[uv.vertical_id] ?? 0) + 1;
+  });
 
-  res.json(verts.map((v) => ({ ...v, memberCount: countMap[v.id] ?? 0 })));
+  res.json((verts ?? []).map((v: any) => ({ ...v, memberCount: countMap[v.id] ?? 0 })));
 });
 
 router.post("/", async (req, res) => {
@@ -24,7 +25,13 @@ router.post("/", async (req, res) => {
   if (!userId) { res.status(401).json({ error: "Unauthorized" }); return; }
 
   const { name, description } = req.body;
-  const [vert] = await db.insert(verticalsTable).values({ name, description }).returning();
+  const { data: vert, error } = await supabase
+    .from("verticals")
+    .insert({ name, description })
+    .select()
+    .single();
+
+  if (error) { res.status(500).json({ error: error.message }); return; }
   res.status(201).json({ ...vert, memberCount: 0 });
 });
 
@@ -33,17 +40,16 @@ router.get("/:verticalId", async (req, res) => {
   if (!userId) { res.status(401).json({ error: "Unauthorized" }); return; }
 
   const verticalId = Number(req.params.verticalId);
-  const verts = await db.select().from(verticalsTable).where(eq(verticalsTable.id, verticalId)).limit(1);
-  if (!verts.length) { res.status(404).json({ error: "Not found" }); return; }
+  const { data: vert } = await supabase.from("verticals").select("*").eq("id", verticalId).single();
+  if (!vert) { res.status(404).json({ error: "Not found" }); return; }
 
-  const vert = verts[0];
-  const uvs = await db.select().from(userVerticalsTable).where(eq(userVerticalsTable.verticalId, verticalId));
-  const memberIds = uvs.map((uv) => uv.userId);
-  const members = memberIds.length
-    ? await db.select().from(usersTable).where(inArray(usersTable.id, memberIds))
-    : [];
+  const { data: uvs } = await supabase
+    .from("user_verticals")
+    .select("user_id, users(*)")
+    .eq("vertical_id", verticalId);
 
-  res.json({ ...vert, members: members.map((m) => ({ ...m, departmentName: null })) });
+  const members = (uvs ?? []).map((uv: any) => ({ ...uv.users, departmentName: null }));
+  res.json({ ...vert, members });
 });
 
 router.patch("/:verticalId", async (req, res) => {
@@ -52,22 +58,29 @@ router.patch("/:verticalId", async (req, res) => {
 
   const verticalId = Number(req.params.verticalId);
   const { name, description } = req.body;
-  const updateData: Partial<{ name: string; description: string | null }> = {};
+  const updateData: Record<string, unknown> = {};
   if (name !== undefined) updateData.name = name;
   if (description !== undefined) updateData.description = description;
 
-  const [updated] = await db.update(verticalsTable).set(updateData).where(eq(verticalsTable.id, verticalId)).returning();
+  const { data: updated, error } = await supabase
+    .from("verticals")
+    .update(updateData)
+    .eq("id", verticalId)
+    .select()
+    .single();
 
-  const uvs = await db.select().from(userVerticalsTable).where(eq(userVerticalsTable.verticalId, verticalId));
-  res.json({ ...updated, memberCount: uvs.length });
+  if (error) { res.status(500).json({ error: error.message }); return; }
+
+  const { data: uvs } = await supabase.from("user_verticals").select("id").eq("vertical_id", verticalId);
+  res.json({ ...updated, memberCount: uvs?.length ?? 0 });
 });
 
 router.delete("/:verticalId", async (req, res) => {
   const { userId } = getAuth(req);
   if (!userId) { res.status(401).json({ error: "Unauthorized" }); return; }
 
-  const verticalId = Number(req.params.verticalId);
-  await db.delete(verticalsTable).where(eq(verticalsTable.id, verticalId));
+  const { error } = await supabase.from("verticals").delete().eq("id", Number(req.params.verticalId));
+  if (error) { res.status(500).json({ error: error.message }); return; }
   res.status(204).send();
 });
 

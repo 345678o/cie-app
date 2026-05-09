@@ -1,8 +1,6 @@
 import { Router } from "express";
 import { getAuth } from "@clerk/express";
-import { db } from "@workspace/db";
-import { announcementsTable, usersTable, notificationsTable } from "@workspace/db";
-import { eq, desc } from "drizzle-orm";
+import { supabase } from "../lib/supabase";
 
 const router = Router();
 
@@ -11,27 +9,20 @@ router.get("/", async (req, res) => {
   if (!userId) { res.status(401).json({ error: "Unauthorized" }); return; }
 
   const limit = req.query.limit ? Number(req.query.limit) : 50;
-  const announcements = await db
-    .select()
-    .from(announcementsTable)
-    .orderBy(desc(announcementsTable.createdAt))
+  const { data: announcements, error } = await supabase
+    .from("announcements")
+    .select("*, users!announcements_author_id_fkey(name, avatar_url)")
+    .order("created_at", { ascending: false })
     .limit(limit);
 
-  const authorIds = [...new Set(announcements.map((a) => a.authorId))];
-  const authors = authorIds.length
-    ? await db.select().from(usersTable).where(
-        authorIds.length === 1 ? eq(usersTable.id, authorIds[0]) : eq(usersTable.id, authorIds[0])
-      )
-    : [];
-
-  const allAuthors = await db.select().from(usersTable);
-  const authorMap = Object.fromEntries(allAuthors.map((u) => [u.id, u]));
+  if (error) { res.status(500).json({ error: error.message }); return; }
 
   res.json(
-    announcements.map((a) => ({
+    (announcements ?? []).map((a: any) => ({
       ...a,
-      authorName: authorMap[a.authorId]?.name ?? "Admin",
-      authorAvatar: authorMap[a.authorId]?.avatarUrl ?? null,
+      authorName: a.users?.name ?? "Admin",
+      authorAvatar: a.users?.avatar_url ?? null,
+      users: undefined,
     })),
   );
 });
@@ -40,61 +31,55 @@ router.post("/", async (req, res) => {
   const { userId } = getAuth(req);
   if (!userId) { res.status(401).json({ error: "Unauthorized" }); return; }
 
-  const dbUsers = await db.select().from(usersTable).where(eq(usersTable.clerkId, userId)).limit(1);
-  if (!dbUsers.length) { res.status(404).json({ error: "User not found" }); return; }
+  const { data: dbUser } = await supabase.from("users").select("*").eq("clerk_id", userId).single();
+  if (!dbUser) { res.status(404).json({ error: "User not found" }); return; }
 
-  const dbUser = dbUsers[0];
   const { title, content } = req.body;
+  const { data: announcement, error } = await supabase
+    .from("announcements")
+    .insert({ title, content, author_id: dbUser.id })
+    .select()
+    .single();
 
-  const [announcement] = await db
-    .insert(announcementsTable)
-    .values({ title, content, authorId: dbUser.id })
-    .returning();
+  if (error) { res.status(500).json({ error: error.message }); return; }
 
-  const allUsers = await db.select().from(usersTable);
-  const otherUsers = allUsers.filter((u) => u.id !== dbUser.id);
-
-  if (otherUsers.length > 0) {
-    await db.insert(notificationsTable).values(
-      otherUsers.map((u) => ({
-        userId: u.id,
-        type: "announcement" as const,
+  // Notify all other users
+  const { data: allUsers } = await supabase.from("users").select("id").neq("id", dbUser.id);
+  if (allUsers?.length) {
+    await supabase.from("notifications").insert(
+      allUsers.map((u: any) => ({
+        user_id: u.id,
+        type: "announcement",
         title: "New Announcement",
         message: title,
-        relatedId: announcement.id,
+        related_id: announcement.id,
       })),
     );
   }
 
-  res.status(201).json({
-    ...announcement,
-    authorName: dbUser.name,
-    authorAvatar: dbUser.avatarUrl ?? null,
-  });
+  res.status(201).json({ ...announcement, authorName: dbUser.name, authorAvatar: dbUser.avatar_url ?? null });
 });
 
 router.get("/:announcementId", async (req, res) => {
   const { userId } = getAuth(req);
   if (!userId) { res.status(401).json({ error: "Unauthorized" }); return; }
 
-  const announcementId = Number(req.params.announcementId);
-  const rows = await db.select().from(announcementsTable).where(eq(announcementsTable.id, announcementId)).limit(1);
-  if (!rows.length) { res.status(404).json({ error: "Not found" }); return; }
+  const { data: a } = await supabase
+    .from("announcements")
+    .select("*, users!announcements_author_id_fkey(name, avatar_url)")
+    .eq("id", Number(req.params.announcementId))
+    .single();
 
-  const a = rows[0];
-  const authors = await db.select().from(usersTable).where(eq(usersTable.id, a.authorId)).limit(1);
-  res.json({
-    ...a,
-    authorName: authors[0]?.name ?? "Admin",
-    authorAvatar: authors[0]?.avatarUrl ?? null,
-  });
+  if (!a) { res.status(404).json({ error: "Not found" }); return; }
+  res.json({ ...a, authorName: a.users?.name ?? "Admin", authorAvatar: a.users?.avatar_url ?? null, users: undefined });
 });
 
 router.delete("/:announcementId", async (req, res) => {
   const { userId } = getAuth(req);
   if (!userId) { res.status(401).json({ error: "Unauthorized" }); return; }
 
-  await db.delete(announcementsTable).where(eq(announcementsTable.id, Number(req.params.announcementId)));
+  const { error } = await supabase.from("announcements").delete().eq("id", Number(req.params.announcementId));
+  if (error) { res.status(500).json({ error: error.message }); return; }
   res.status(204).send();
 });
 

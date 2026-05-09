@@ -1,8 +1,6 @@
 import { Router } from "express";
 import { getAuth } from "@clerk/express";
-import { db } from "@workspace/db";
-import { departmentsTable, usersTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { supabase } from "../lib/supabase";
 
 const router = Router();
 
@@ -10,20 +8,26 @@ router.get("/", async (req, res) => {
   const { userId } = getAuth(req);
   if (!userId) { res.status(401).json({ error: "Unauthorized" }); return; }
 
-  const depts = await db.select().from(departmentsTable);
-  const users = await db.select().from(usersTable);
+  const { data: depts, error } = await supabase
+    .from("departments")
+    .select("*, users!departments_lead_id_fkey(name)");
 
-  const result = depts.map((d) => {
-    const members = users.filter((u) => u.departmentId === d.id);
-    const lead = users.find((u) => u.id === d.leadId);
-    return {
-      ...d,
-      memberCount: members.length,
-      leadName: lead?.name ?? null,
-    };
+  if (error) { res.status(500).json({ error: error.message }); return; }
+
+  const { data: allUsers } = await supabase.from("users").select("id, department_id");
+  const countMap: Record<number, number> = {};
+  (allUsers ?? []).forEach((u: any) => {
+    if (u.department_id) countMap[u.department_id] = (countMap[u.department_id] ?? 0) + 1;
   });
 
-  res.json(result);
+  res.json(
+    (depts ?? []).map((d: any) => ({
+      ...d,
+      leadName: d.users?.name ?? null,
+      memberCount: countMap[d.id] ?? 0,
+      users: undefined,
+    })),
+  );
 });
 
 router.post("/", async (req, res) => {
@@ -31,8 +35,13 @@ router.post("/", async (req, res) => {
   if (!userId) { res.status(401).json({ error: "Unauthorized" }); return; }
 
   const { name, description, leadId } = req.body;
-  const [dept] = await db.insert(departmentsTable).values({ name, description, leadId }).returning();
+  const { data: dept, error } = await supabase
+    .from("departments")
+    .insert({ name, description, lead_id: leadId ?? null })
+    .select()
+    .single();
 
+  if (error) { res.status(500).json({ error: error.message }); return; }
   res.status(201).json({ ...dept, memberCount: 0, leadName: null });
 });
 
@@ -41,18 +50,25 @@ router.get("/:departmentId", async (req, res) => {
   if (!userId) { res.status(401).json({ error: "Unauthorized" }); return; }
 
   const departmentId = Number(req.params.departmentId);
-  const depts = await db.select().from(departmentsTable).where(eq(departmentsTable.id, departmentId)).limit(1);
-  if (!depts.length) { res.status(404).json({ error: "Not found" }); return; }
+  const { data: dept } = await supabase
+    .from("departments")
+    .select("*")
+    .eq("id", departmentId)
+    .single();
 
-  const dept = depts[0];
-  const users = await db.select().from(usersTable);
-  const members = users.filter((u) => u.departmentId === departmentId);
-  const lead = users.find((u) => u.id === dept.leadId);
+  if (!dept) { res.status(404).json({ error: "Not found" }); return; }
+
+  const { data: members } = await supabase
+    .from("users")
+    .select("*")
+    .eq("department_id", departmentId);
+
+  const lead = (members ?? []).find((m: any) => m.id === dept.lead_id);
 
   res.json({
     ...dept,
     leadName: lead?.name ?? null,
-    members: members.map((m) => ({ ...m, departmentName: dept.name })),
+    members: (members ?? []).map((m: any) => ({ ...m, departmentName: dept.name })),
   });
 });
 
@@ -62,27 +78,34 @@ router.patch("/:departmentId", async (req, res) => {
 
   const departmentId = Number(req.params.departmentId);
   const { name, description, leadId } = req.body;
-
-  const updateData: Partial<{ name: string; description: string | null; leadId: number | null }> = {};
+  const updateData: Record<string, unknown> = {};
   if (name !== undefined) updateData.name = name;
   if (description !== undefined) updateData.description = description;
-  if (leadId !== undefined) updateData.leadId = leadId;
+  if (leadId !== undefined) updateData.lead_id = leadId;
 
-  const [updated] = await db.update(departmentsTable).set(updateData).where(eq(departmentsTable.id, departmentId)).returning();
+  const { data: updated, error } = await supabase
+    .from("departments")
+    .update(updateData)
+    .eq("id", departmentId)
+    .select()
+    .single();
 
-  const users = await db.select().from(usersTable);
-  const members = users.filter((u) => u.departmentId === departmentId);
-  const lead = users.find((u) => u.id === updated.leadId);
+  if (error) { res.status(500).json({ error: error.message }); return; }
 
-  res.json({ ...updated, memberCount: members.length, leadName: lead?.name ?? null });
+  const { data: members } = await supabase.from("users").select("id").eq("department_id", departmentId);
+  const { data: lead } = updated.lead_id
+    ? await supabase.from("users").select("name").eq("id", updated.lead_id).single()
+    : { data: null };
+
+  res.json({ ...updated, memberCount: members?.length ?? 0, leadName: lead?.name ?? null });
 });
 
 router.delete("/:departmentId", async (req, res) => {
   const { userId } = getAuth(req);
   if (!userId) { res.status(401).json({ error: "Unauthorized" }); return; }
 
-  const departmentId = Number(req.params.departmentId);
-  await db.delete(departmentsTable).where(eq(departmentsTable.id, departmentId));
+  const { error } = await supabase.from("departments").delete().eq("id", Number(req.params.departmentId));
+  if (error) { res.status(500).json({ error: error.message }); return; }
   res.status(204).send();
 });
 

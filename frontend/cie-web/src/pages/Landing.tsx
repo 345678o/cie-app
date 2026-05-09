@@ -1,6 +1,7 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { CheckCircle, Layers, Bell, Users } from "lucide-react";
+import Lanyard from "@/components/Lanyard/Lanyard";
 
 export default function Landing() {
   return (
@@ -27,29 +28,37 @@ export default function Landing() {
       </nav>
 
       {/* Hero */}
-      <div className="flex-1 flex flex-col items-center justify-center text-center px-6 py-20 max-w-4xl mx-auto">
-        <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 rounded-full px-4 py-1.5 text-sm text-white/80 mb-8">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          Centre for Innovation and Entrepreneurship
+      <div className="flex-1 flex flex-col lg:flex-row items-center justify-center gap-8 px-6 py-12 max-w-6xl mx-auto w-full">
+        {/* Left: text content */}
+        <div className="flex flex-col items-center lg:items-start text-center lg:text-left flex-1">
+          <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 rounded-full px-4 py-1.5 text-sm text-white/80 mb-8">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            Centre for Innovation and Entrepreneurship
+          </div>
+          <h1 className="text-5xl md:text-6xl font-extrabold mb-6 leading-tight">
+            Your council's<br />
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 to-violet-300">command center</span>
+          </h1>
+          <p className="text-xl text-white/70 mb-10 max-w-2xl">
+            Manage tasks, coordinate departments, and keep your innovation council aligned — all in one focused workspace.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-4">
+            <Link href="/sign-up">
+              <Button size="lg" className="bg-white text-indigo-900 hover:bg-white/90 font-bold text-base px-8">
+                Join your workspace
+              </Button>
+            </Link>
+            <Link href="/sign-in">
+              <Button size="lg" variant="outline" className="border-white/30 text-white hover:bg-white/10 text-base px-8">
+                Sign in
+              </Button>
+            </Link>
+          </div>
         </div>
-        <h1 className="text-5xl md:text-6xl font-extrabold mb-6 leading-tight">
-          Your council's<br />
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 to-violet-300">command center</span>
-        </h1>
-        <p className="text-xl text-white/70 mb-10 max-w-2xl">
-          Manage tasks, coordinate departments, and keep your innovation council aligned — all in one focused workspace.
-        </p>
-        <div className="flex flex-col sm:flex-row gap-4">
-          <Link href="/sign-up">
-            <Button size="lg" className="bg-white text-indigo-900 hover:bg-white/90 font-bold text-base px-8">
-              Join your workspace
-            </Button>
-          </Link>
-          <Link href="/sign-in">
-            <Button size="lg" variant="outline" className="border-white/30 text-white hover:bg-white/10 text-base px-8">
-              Sign in
-            </Button>
-          </Link>
+
+        {/* Right: Lanyard 3D component */}
+        <div className="w-full lg:w-[480px] h-[480px] flex-shrink-0 overflow-hidden rounded-xl">
+          <Lanyard position={[0, 0, 24]} gravity={[0, -40, 0]} fov={20} transparent={true} />
         </div>
       </div>
 

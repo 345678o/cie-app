@@ -1,23 +1,12 @@
 import { Router } from "express";
 import { getAuth } from "@clerk/express";
-import { db } from "@workspace/db";
-import {
-  usersTable,
-  tasksTable,
-  notificationsTable,
-  announcementsTable,
-  userVerticalsTable,
-  verticalsTable,
-  departmentsTable,
-  activityLogTable,
-} from "@workspace/db";
-import { eq, and, desc, inArray } from "drizzle-orm";
+import { supabase } from "../lib/supabase";
 
 const router = Router();
 
 async function getDbUser(clerkId: string) {
-  const users = await db.select().from(usersTable).where(eq(usersTable.clerkId, clerkId)).limit(1);
-  return users[0] ?? null;
+  const { data } = await supabase.from("users").select("*").eq("clerk_id", clerkId).single();
+  return data ?? null;
 }
 
 router.get("/summary", async (req, res) => {
@@ -27,48 +16,62 @@ router.get("/summary", async (req, res) => {
   const dbUser = await getDbUser(userId);
   if (!dbUser) { res.status(404).json({ error: "User not found" }); return; }
 
-  const [tasks, notifications, announcements, uvs] = await Promise.all([
-    dbUser.role === "admin"
-      ? db.select().from(tasksTable)
-      : dbUser.role === "lead" && dbUser.departmentId
-        ? db.select().from(tasksTable).where(eq(tasksTable.departmentId, dbUser.departmentId))
-        : db.select().from(tasksTable).where(eq(tasksTable.assignedToId, dbUser.id)),
-    db.select().from(notificationsTable).where(and(eq(notificationsTable.userId, dbUser.id), eq(notificationsTable.read, false))),
-    db.select().from(announcementsTable).orderBy(desc(announcementsTable.createdAt)).limit(3),
-    db.select().from(userVerticalsTable).where(eq(userVerticalsTable.userId, dbUser.id)),
-  ]);
-
-  const verticalIds = uvs.map((uv) => uv.verticalId);
-  const myVerticals = verticalIds.length
-    ? await db.select().from(verticalsTable).where(inArray(verticalsTable.id, verticalIds))
-    : [];
-
-  const allUvs = await db.select().from(userVerticalsTable);
-  const countMap: Record<number, number> = {};
-  allUvs.forEach((uv) => { countMap[uv.verticalId] = (countMap[uv.verticalId] ?? 0) + 1; });
-
-  const authorIds = [...new Set(announcements.map((a) => a.authorId))];
-  const allAuthors = await db.select().from(usersTable);
-  const authorMap = Object.fromEntries(allAuthors.map((u) => [u.id, u]));
-
-  let departmentTaskCount: number | null = null;
-  if (dbUser.role === "lead" && dbUser.departmentId) {
-    const deptTasks = await db.select().from(tasksTable).where(eq(tasksTable.departmentId, dbUser.departmentId));
-    departmentTaskCount = deptTasks.length;
+  // Fetch tasks based on role
+  let tasksQuery = supabase.from("tasks").select("*");
+  if (dbUser.role === "lead" && dbUser.department_id) {
+    tasksQuery = tasksQuery.eq("department_id", dbUser.department_id);
+  } else if (dbUser.role === "member") {
+    tasksQuery = tasksQuery.eq("assigned_to_id", dbUser.id);
   }
 
+  const [
+    { data: tasks },
+    { data: notifications },
+    { data: announcements },
+    { data: uvs },
+    { data: allUvs },
+  ] = await Promise.all([
+    tasksQuery,
+    supabase.from("notifications").select("id").eq("user_id", dbUser.id).eq("read", false),
+    supabase.from("announcements")
+      .select("*, users!announcements_author_id_fkey(name, avatar_url)")
+      .order("created_at", { ascending: false })
+      .limit(3),
+    supabase.from("user_verticals").select("vertical_id, verticals(*)").eq("user_id", dbUser.id),
+    supabase.from("user_verticals").select("vertical_id"),
+  ]);
+
+  const countMap: Record<number, number> = {};
+  (allUvs ?? []).forEach((uv: any) => {
+    countMap[uv.vertical_id] = (countMap[uv.vertical_id] ?? 0) + 1;
+  });
+
+  const myVerticals = (uvs ?? []).map((uv: any) => ({
+    ...uv.verticals,
+    memberCount: countMap[uv.vertical_id] ?? 0,
+  }));
+
+  let departmentTaskCount: number | null = null;
+  if (dbUser.role === "lead" && dbUser.department_id) {
+    const { data: deptTasks } = await supabase
+      .from("tasks").select("id").eq("department_id", dbUser.department_id);
+    departmentTaskCount = deptTasks?.length ?? 0;
+  }
+
+  const t = tasks ?? [];
   res.json({
-    totalTasks: tasks.length,
-    pendingTasks: tasks.filter((t) => t.status === "pending").length,
-    inProgressTasks: tasks.filter((t) => t.status === "in_progress" || t.status === "accepted").length,
-    completedTasks: tasks.filter((t) => t.status === "completed").length,
-    approvedTasks: tasks.filter((t) => t.status === "approved").length,
-    unreadNotifications: notifications.length,
-    myVerticals: myVerticals.map((v) => ({ ...v, memberCount: countMap[v.id] ?? 0 })),
-    recentAnnouncements: announcements.map((a) => ({
+    totalTasks: t.length,
+    pendingTasks: t.filter((x: any) => x.status === "pending").length,
+    inProgressTasks: t.filter((x: any) => x.status === "in_progress" || x.status === "accepted").length,
+    completedTasks: t.filter((x: any) => x.status === "completed").length,
+    approvedTasks: t.filter((x: any) => x.status === "approved").length,
+    unreadNotifications: notifications?.length ?? 0,
+    myVerticals,
+    recentAnnouncements: (announcements ?? []).map((a: any) => ({
       ...a,
-      authorName: authorMap[a.authorId]?.name ?? "Admin",
-      authorAvatar: authorMap[a.authorId]?.avatarUrl ?? null,
+      authorName: a.users?.name ?? "Admin",
+      authorAvatar: a.users?.avatar_url ?? null,
+      users: undefined,
     })),
     departmentTaskCount,
   });
@@ -79,26 +82,22 @@ router.get("/activity", async (req, res) => {
   if (!userId) { res.status(401).json({ error: "Unauthorized" }); return; }
 
   const limit = req.query.limit ? Number(req.query.limit) : 20;
-  const logs = await db
-    .select()
-    .from(activityLogTable)
-    .orderBy(desc(activityLogTable.createdAt))
+  const { data: logs, error } = await supabase
+    .from("activity_log")
+    .select("*, users(name, avatar_url)")
+    .order("created_at", { ascending: false })
     .limit(limit);
 
-  const actorIds = [...new Set(logs.map((l) => l.actorId).filter(Boolean) as number[])];
-  const actors = actorIds.length
-    ? await db.select().from(usersTable).where(inArray(usersTable.id, actorIds))
-    : [];
-  const actorMap = Object.fromEntries(actors.map((a) => [a.id, a]));
+  if (error) { res.status(500).json({ error: error.message }); return; }
 
   res.json(
-    logs.map((log) => ({
+    (logs ?? []).map((log: any) => ({
       id: log.id,
       type: log.type,
-      actorName: log.actorId ? actorMap[log.actorId]?.name ?? "System" : "System",
-      actorAvatar: log.actorId ? actorMap[log.actorId]?.avatarUrl ?? null : null,
+      actorName: log.users?.name ?? "System",
+      actorAvatar: log.users?.avatar_url ?? null,
       description: log.description,
-      createdAt: log.createdAt,
+      createdAt: log.created_at,
     })),
   );
 });
@@ -108,41 +107,34 @@ router.get("/task-stats", async (req, res) => {
   if (!userId) { res.status(401).json({ error: "Unauthorized" }); return; }
 
   const { departmentId } = req.query;
-  let tasks = await db.select().from(tasksTable);
-  if (departmentId) tasks = tasks.filter((t) => t.departmentId === Number(departmentId));
+  let query = supabase.from("tasks").select("*, departments(name), verticals(name)");
+  if (departmentId) query = query.eq("department_id", Number(departmentId));
 
-  const [allDepts, allVerts] = await Promise.all([
-    db.select().from(departmentsTable),
-    db.select().from(verticalsTable),
-  ]);
+  const { data: tasks, error } = await query;
+  if (error) { res.status(500).json({ error: error.message }); return; }
 
-  const byDeptMap: Record<number, { departmentId: number; departmentName: string; count: number }> = {};
-  const byVertMap: Record<number, { verticalId: number; verticalName: string; count: number }> = {};
+  const byDeptMap: Record<number, any> = {};
+  const byVertMap: Record<number, any> = {};
 
-  tasks.forEach((t) => {
-    if (t.departmentId) {
-      const dept = allDepts.find((d) => d.id === t.departmentId);
-      if (dept) {
-        if (!byDeptMap[dept.id]) byDeptMap[dept.id] = { departmentId: dept.id, departmentName: dept.name, count: 0 };
-        byDeptMap[dept.id].count++;
-      }
+  (tasks ?? []).forEach((t: any) => {
+    if (t.department_id && t.departments) {
+      if (!byDeptMap[t.department_id]) byDeptMap[t.department_id] = { departmentId: t.department_id, departmentName: t.departments.name, count: 0 };
+      byDeptMap[t.department_id].count++;
     }
-    if (t.verticalId) {
-      const vert = allVerts.find((v) => v.id === t.verticalId);
-      if (vert) {
-        if (!byVertMap[vert.id]) byVertMap[vert.id] = { verticalId: vert.id, verticalName: vert.name, count: 0 };
-        byVertMap[vert.id].count++;
-      }
+    if (t.vertical_id && t.verticals) {
+      if (!byVertMap[t.vertical_id]) byVertMap[t.vertical_id] = { verticalId: t.vertical_id, verticalName: t.verticals.name, count: 0 };
+      byVertMap[t.vertical_id].count++;
     }
   });
 
+  const t = tasks ?? [];
   res.json({
-    pending: tasks.filter((t) => t.status === "pending").length,
-    accepted: tasks.filter((t) => t.status === "accepted").length,
-    in_progress: tasks.filter((t) => t.status === "in_progress").length,
-    completed: tasks.filter((t) => t.status === "completed").length,
-    approved: tasks.filter((t) => t.status === "approved").length,
-    rejected: tasks.filter((t) => t.status === "rejected").length,
+    pending:    t.filter((x: any) => x.status === "pending").length,
+    accepted:   t.filter((x: any) => x.status === "accepted").length,
+    in_progress: t.filter((x: any) => x.status === "in_progress").length,
+    completed:  t.filter((x: any) => x.status === "completed").length,
+    approved:   t.filter((x: any) => x.status === "approved").length,
+    rejected:   t.filter((x: any) => x.status === "rejected").length,
     byDepartment: Object.values(byDeptMap),
     byVertical: Object.values(byVertMap),
   });

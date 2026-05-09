@@ -321,24 +321,63 @@ export const AttendanceRecordStatus = {
   absent: "absent",
 } as const;
 
+export type AttendanceType =
+  (typeof AttendanceType)[keyof typeof AttendanceType];
+
+export const AttendanceType = {
+  general: "general",
+  microproject: "microproject",
+} as const;
+
+export const ATTENDANCE_SECTIONS = ["Section A", "Section B", "Section C"] as const;
+export type AttendanceSection = (typeof ATTENDANCE_SECTIONS)[number];
+
+export const ATTENDANCE_ROLES = [
+  "Main Mentor 1",
+  "Main Mentor 2",
+  "Sub Mentor",
+  "Substitute Mentor",
+] as const;
+export type AttendanceRole = (typeof ATTENDANCE_ROLES)[number];
+
 export interface AttendanceRecord {
   id: number;
   userId: number;
   date: string;
   status: AttendanceRecordStatus;
+  type: AttendanceType;
+  /** @nullable */
+  section?: string | null;
+  /** @nullable */
+  role?: string | null;
   markedAt: string;
   /** @nullable */
   userName?: string | null;
 }
 
+export interface TodayAttendance {
+  general: AttendanceRecord | null;
+  microproject: AttendanceRecord | null;
+  isMicroprojectMember: boolean;
+}
+
 export interface AttendanceSummary {
   userId: number;
   month: string;
+  /** @nullable */
+  type?: string | null;
   present: number;
   late: number;
   absent: number;
   total: number;
   workingDays: number;
+}
+
+export type MarkGeneralAttendanceBody = Record<string, never>;
+
+export interface MarkMicroprojectAttendanceBody {
+  section: string;
+  role: string;
 }
 
 export type ListUsersParams = {
@@ -407,6 +446,18 @@ export type ListAttendanceParams = {
    * @nullable
    */
   month?: string | null;
+  /**
+   * @nullable
+   */
+  type?: string | null;
+  /**
+   * @nullable
+   */
+  section?: string | null;
+  /**
+   * @nullable
+   */
+  role?: string | null;
 };
 
 export type MarkAttendanceBodyStatus =
@@ -430,6 +481,10 @@ export type GetAttendanceSummaryParams = {
    * @nullable
    */
   month?: string | null;
+  /**
+   * @nullable
+   */
+  type?: string | null;
 };
 
 export type GetActivityFeedParams = {

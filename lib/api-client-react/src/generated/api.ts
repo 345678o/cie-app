@@ -23,6 +23,8 @@ import type {
   AssignVerticalBody,
   AttendanceRecord,
   AttendanceSummary,
+  TodayAttendance,
+  MarkMicroprojectAttendanceBody,
   CreateAnnouncementBody,
   CreateDepartmentBody,
   CreateTaskBody,
@@ -3444,8 +3446,8 @@ export const getGetTodayAttendanceUrl = () => {
 
 export const getTodayAttendance = async (
   options?: RequestInit,
-): Promise<AttendanceRecord | null> => {
-  return customFetch<AttendanceRecord | null>(getGetTodayAttendanceUrl(), {
+): Promise<TodayAttendance> => {
+  return customFetch<TodayAttendance>(getGetTodayAttendanceUrl(), {
     ...options,
     method: "GET",
   });
@@ -3872,3 +3874,150 @@ export function useGetTaskStats<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+// ─── Mark General Attendance ──────────────────────────────────────────────────
+
+export const getMarkGeneralAttendanceUrl = () => `/api/attendance/general`;
+
+export const markGeneralAttendance = async (
+  options?: RequestInit,
+): Promise<AttendanceRecord> => {
+  return customFetch<AttendanceRecord>(getMarkGeneralAttendanceUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+  });
+};
+
+export const getMarkGeneralAttendanceMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof markGeneralAttendance>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof markGeneralAttendance>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ["markGeneralAttendance"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof markGeneralAttendance>>,
+    void
+  > = () => markGeneralAttendance(requestOptions);
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type MarkGeneralAttendanceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof markGeneralAttendance>>
+>;
+export type MarkGeneralAttendanceMutationError = ErrorType<unknown>;
+
+export const useMarkGeneralAttendance = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof markGeneralAttendance>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof markGeneralAttendance>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getMarkGeneralAttendanceMutationOptions(options));
+};
+
+// ─── Mark Microproject Attendance ─────────────────────────────────────────────
+
+export const getMarkMicroprojectAttendanceUrl = () => `/api/attendance/microproject`;
+
+export const markMicroprojectAttendance = async (
+  body: MarkMicroprojectAttendanceBody,
+  options?: RequestInit,
+): Promise<AttendanceRecord> => {
+  return customFetch<AttendanceRecord>(getMarkMicroprojectAttendanceUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(body),
+  });
+};
+
+export const getMarkMicroprojectAttendanceMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof markMicroprojectAttendance>>,
+    TError,
+    { data: MarkMicroprojectAttendanceBody },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof markMicroprojectAttendance>>,
+  TError,
+  { data: MarkMicroprojectAttendanceBody },
+  TContext
+> => {
+  const mutationKey = ["markMicroprojectAttendance"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof markMicroprojectAttendance>>,
+    { data: MarkMicroprojectAttendanceBody }
+  > = (props) => {
+    const { data } = props ?? {};
+    return markMicroprojectAttendance(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type MarkMicroprojectAttendanceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof markMicroprojectAttendance>>
+>;
+export type MarkMicroprojectAttendanceMutationError = ErrorType<unknown>;
+
+export const useMarkMicroprojectAttendance = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof markMicroprojectAttendance>>,
+    TError,
+    { data: MarkMicroprojectAttendanceBody },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof markMicroprojectAttendance>>,
+  TError,
+  { data: MarkMicroprojectAttendanceBody },
+  TContext
+> => {
+  return useMutation(getMarkMicroprojectAttendanceMutationOptions(options));
+};
